@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Smart Drone GCS</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08111c;--panel:#111e2d;--line:#26384a;--accent:#39d98a;--warn:#ffb020;--danger:#ff5263}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e8f0f7;font:14px system-ui,sans-serif}
+    header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line)}
+    h1{font-size:18px;margin:0}.status{display:flex;gap:8px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
+    main{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:12px;padding:12px;height:calc(100vh - 56px)}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.title{padding:10px 12px;border-bottom:1px solid var(--line);font-weight:650}
+    .video-wrap{position:relative;background:#000;display:grid;place-items:center;height:calc(100% - 41px)}#video{max-width:100%;max-height:100%;display:block}
+    #overlay{position:absolute;pointer-events:none}.box{position:absolute;border:2px solid var(--danger);color:white;background:#c82535aa;font-size:12px;padding:2px}
+    aside{display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:0}.telemetry{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}.metric{background:#0a1623;padding:9px;border-radius:6px}.metric span{display:block;color:#8fa4b8;font-size:11px}.metric b{font-size:16px}
+    #events{padding:10px;overflow:auto}.event{border-left:3px solid var(--warn);background:#0a1623;padding:9px;margin-bottom:8px}.event.high,.event.critical{border-color:var(--danger)}.muted{color:#8fa4b8;font-size:12px}
+    @media(max-width:850px){main{grid-template-columns:1fr;height:auto}.video-wrap{min-height:52vw}aside{grid-template-rows:auto 360px}}
+  </style>
+</head>
+<body>
+  <header><h1>Evidence-Grounded Smart Drone GCS</h1><div class="status"><i class="dot" id="dot"></i><span id="connection">연결 중</span></div></header>
+  <main>
+    <section class="panel"><div class="title">실시간 영상 · ONNX Smoke Detection</div><div class="video-wrap" id="videoWrap"><img id="video" src="/stream.mjpg" alt="drone stream"><div id="overlay"></div></div></section>
+    <aside>
+      <section class="panel"><div class="title">비행 상태</div><div class="telemetry" id="telemetry"></div></section>
+      <section class="panel"><div class="title">사건 및 위험 근거</div><div id="events"><p class="muted">확정된 사건이 없습니다.</p></div></section>
+    </aside>
+  </main>
+  <script>
+    const fields=[['altitude_m','고도','m'],['speed_mps','속도','m/s'],['roll_deg','Roll','°'],['pitch_deg','Pitch','°'],['yaw_deg','Yaw','°'],['stability_index','안정성',''],['battery_level','배터리','']];
+    const telemetry=document.querySelector('#telemetry'),overlay=document.querySelector('#overlay'),events=document.querySelector('#events'),video=document.querySelector('#video'),videoWrap=document.querySelector('#videoWrap');
+    const syncOverlay=()=>{const v=video.getBoundingClientRect(),w=videoWrap.getBoundingClientRect();overlay.style.cssText=`left:${v.left-w.left}px;top:${v.top-w.top}px;width:${v.width}px;height:${v.height}px`};video.addEventListener('load',syncOverlay);addEventListener('resize',syncOverlay);
+    const renderTelemetry=p=>telemetry.innerHTML=fields.map(([k,l,u])=>`<div class="metric"><span>${l}</span><b>${p[k]??'-'}${u}</b></div>`).join('');
+    const renderBoxes=p=>{overlay.innerHTML='';for(const o of p.objects||[]){const b=o.bounding_box,e=document.createElement('div');e.className='box';e.style.cssText=`left:${b.x*100}%;top:${b.y*100}%;width:${b.width*100}%;height:${b.height*100}%`;e.textContent=`${o.class_name} ${(o.adjusted_confidence*100).toFixed(0)}%`;overlay.appendChild(e)}};
+    const incidentMap=new Map();const renderIncident=p=>{incidentMap.set(p.incident_id,p);events.innerHTML=[...incidentMap.values()].map(x=>`<article class="event ${x.risk_level}"><b>${x.incident_type.toUpperCase()} · ${x.status}</b><div>위험도 ${x.risk_score}/100 · ${x.risk_level}</div><div class="muted">지속 ${x.duration_seconds}s · 보정 신뢰도 ${(x.adjusted_confidence*100).toFixed(0)}% · ${x.requires_recheck?'재확인 필요':'확인됨'}</div></article>`).join('')};
+    function connect(){const protocol=location.protocol==='https:'?'wss':'ws',ws=new WebSocket(`${protocol}://${location.host}/ws`);ws.onopen=()=>{dot.style.background='var(--accent)';connection.textContent='Backend 연결됨'};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='telemetry')renderTelemetry(m.payload);if(m.type==='detections')renderBoxes(m.payload);if(m.type==='incident.updated')renderIncident(m.payload)};ws.onclose=()=>{dot.style.background='var(--danger)';connection.textContent='재연결 중';setTimeout(connect,1500)}}connect();
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[features]
+multi_agent = true
+
+[agents]
+max_threads = 4
+max_depth = 1
+
+[agents.project_supervisor]
+description = "전체 작업을 분해·배정하고 범위, 인터페이스, 품질과 완료 조건을 관리·감독합니다."
+config_file = "agents/project-supervisor.toml"
+
+[agents.system_architect]
+description = "전체 아키텍처와 Backend-Unity 데이터 계약을 담당합니다."
+config_file = "agents/system-architect.toml"
+
+[agents.computer_vision_engineer]
+description = "OpenCV 영상 입력과 YOLO 객체 탐지를 담당합니다."
+config_file = "agents/computer-vision-engineer.toml"
+
+[agents.backend_ai_engineer]
+description = "Python Backend, 비행 데이터와 GPT 연동을 담당합니다."
+config_file = "agents/backend-ai-engineer.toml"
+
+[agents.unity_gcs_engineer]
+description = "Unity GCS 화면과 실시간 시각화를 담당합니다."
+config_file = "agents/unity-gcs-engineer.toml"
+
+[agents.integration_test_engineer]
+description = "모듈 통합, 장애, 성능과 재현성 테스트를 담당합니다."
+config_file = "agents/integration-test-engineer.toml"

@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "label_scope": "scene-level smoke presence",
+  "scenes": [
+    {
+      "id": "figlib-20160604-fire",
+      "path": "samples/videos/demo.mp4",
+      "label": "positive",
+      "source": "https://cdn.hpwren.ucsd.edu/HPWREN-FIgLib-Data/20160604_FIRE_rm-n-mobo-c/index.html"
+    },
+    {
+      "id": "usgs-green-river",
+      "path": "samples/videos/negative.mp4",
+      "label": "negative",
+      "source": "https://www.usgs.gov/media/videos/aerial-footage-green-river-ouray-national-wildlife-refuge"
+    }
+  ]
+}

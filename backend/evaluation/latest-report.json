@@ -1,0 +1,16 @@
+{
+  "config": {"confidence": 0.2, "sample_interval_seconds": 5.0, "required_consecutive": 2},
+  "scenes": [
+    {"scene_id": "usgs-prescribed-burn", "label": "positive", "duration_seconds": 26.393, "sampled_frames": 6, "positive_frames": 0, "confirmed_events": 0, "first_detection_seconds": null},
+    {"scene_id": "usgs-green-river", "label": "negative", "duration_seconds": 47.989, "sampled_frames": 10, "positive_frames": 0, "confirmed_events": 0, "first_detection_seconds": null}
+  ],
+  "metrics": {
+    "positive_scenes": 1,
+    "negative_scenes": 1,
+    "scene_recall": 0.0,
+    "false_alarms_per_minute": 0.0,
+    "mean_inference_ms": 722.19,
+    "p95_inference_ms": 996.47,
+    "limitations": "Initial coarse baseline with two scene-level labels; bounding-box AP and frame precision are not measured."
+  }
+}

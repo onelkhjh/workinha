@@ -1,0 +1,20 @@
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.tmp/
+*.egg-info/
+dist/
+build/
+.tools/
+.git-for-windows-release.json
+
+# Local secrets and large runtime assets
+.env
+*.pth
+*.pt
+*.onnx
+models/**/*.tar.gz
+samples/videos/*
+!samples/videos/.gitkeep
