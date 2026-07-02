@@ -18,3 +18,5 @@ build/
 models/**/*.tar.gz
 samples/videos/*
 !samples/videos/.gitkeep
+inputs/
+outputs/

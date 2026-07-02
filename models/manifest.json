@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "models": [
+    {
+      "model_id": "pyronear/yolo11s_sensitive-detector_v1.0.0",
+      "revision": "bdc41e31fc46dfe6dc10dc18d7706fdec67509cb",
+      "source_url": "https://huggingface.co/pyronear/yolo11s_sensitive-detector_v1.0.0",
+      "local_path": "models/pyronear-smoke/best.onnx",
+      "sha256": "A3D7D567F6AC868CB1C2E38DC50D90B9F05D2608056D2B5AB73BC6A5CBFDD8E9",
+      "format": "onnx",
+      "input_shape": ["batch", 3, "height", "width"],
+      "embedded_classes": ["item"],
+      "exposed_classes": ["smoke"],
+      "model_card_license": "Apache-2.0",
+      "embedded_license": "AGPL-3.0"
+    },
+    {
+      "model_id": "ultralytics/yolo11n-coco",
+      "revision": "v8.3.0",
+      "source_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.onnx",
+      "local_path": "models/yolo11-coco/yolo11n.onnx",
+      "sha256": "634279B40C07C6391472C51AD45B81EBC48706A9A1FE72DD3396322ACD0C053B",
+      "format": "onnx",
+      "input_shape": ["batch", 3, "height", "width"],
+      "embedded_class_count": 80,
+      "model_card_license": null,
+      "embedded_license": "AGPL-3.0"
+    },
+    {
+      "model_id": "DarshanM0di/fireandsmoke",
+      "revision": "sha256-locked-local-artifact",
+      "source_url": "https://huggingface.co/DarshanM0di/fireandsmoke/blob/main/best%20(4).onnx",
+      "local_path": "models/fire-smoke/best.onnx",
+      "sha256": "5043E0EFD1D474BCC901716E97946B8F8A787E4BD29451891F8DCCFBE93322B6",
+      "format": "onnx",
+      "input_shape": [1, 3, 640, 640],
+      "embedded_classes": ["smoke", "fire"],
+      "exposed_classes": ["smoke", "fire"],
+      "model_card_license": "MIT",
+      "embedded_license": "AGPL-3.0"
+    },
+    {
+      "model_id": "ultralytics/yolov8s-worldv2-custom-prompts",
+      "revision": "sha256-locked-local-artifact",
+      "source_url": "https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov8s-worldv2.pt",
+      "local_path": "models/yolo-world/building-fire-smoke.pt",
+      "sha256": "16666BD083C5C816F23A1F56DAAA6AC296A2BCB7300B96BD448C7D5DB098E549",
+      "format": "pytorch",
+      "exposed_classes": ["building", "fire", "smoke"],
+      "embedded_license": "AGPL-3.0"
+    },
+    {
+      "model_id": "IDEA-Research/grounding-dino-tiny",
+      "revision": "e95baf97813aa3b7ac652323ffca8f3e6c0d308d",
+      "source_url": "https://huggingface.co/IDEA-Research/grounding-dino-tiny",
+      "local_path": null,
+      "format": "safetensors",
+      "exposed_classes": ["building"],
+      "model_card_license": "Apache-2.0"
+    }
+  ],
+  "artifacts": [
+    {
+      "source_url": "https://huggingface.co/pyronear/yolo11s_sensitive-detector_v1.0.0/resolve/bdc41e31fc46dfe6dc10dc18d7706fdec67509cb/onnx_cpu.tar.gz",
+      "local_path": "models/pyronear-smoke/onnx_cpu.tar.gz",
+      "sha256": "E694608550F04C9367484D792921FFF822715E27D6A9CBA672AFEF88008B2D4C"
+    }
+  ]
+}

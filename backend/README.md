@@ -57,6 +57,39 @@ Pyronear YOLO11s CPU ONNX 모델로 데모 영상의 일부 프레임을 추론�
   --limit 30
 ```
 
+## 범용 YOLO11 COCO 이미지 탐지
+
+`models/yolo11-coco/yolo11n.onnx`에 YOLO11n COCO ONNX 모델을 준비한 뒤 실행합니다.
+COCO 80개 클래스(사람, 자동차, 버스 등)를 지원하지만 `building`, `fire`, `smoke`는
+COCO 클래스가 아니므로 별도 모델이 필요합니다.
+
+```powershell
+.venv\Scripts\python -m gcs_backend.infer_image `
+  --image inputs\target.jpg `
+  --model models\yolo11-coco\yolo11n.onnx `
+  --output outputs\target_yolo11.jpg
+```
+
+## 통합 재난 장면 분석
+
+COCO 객체, 화재·연기, 초기 산불 연기와 개방형 건물 탐지를 한 결과로 결합합니다.
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[world]"
+.venv\Scripts\python -m pip install -e ".[grounding]"
+.venv\Scripts\python -m gcs_backend.analyze_image `
+  --image inputs\target.jpg `
+  --coco-model models\yolo11-coco\yolo11n.onnx `
+  --fire-smoke-model models\fire-smoke\best.onnx `
+  --early-smoke-model models\pyronear-smoke\best.onnx `
+  --world-model models\yolo-world\building-fire-smoke.pt `
+  --grounding-dino-model IDEA-Research/grounding-dino-tiny `
+  --output outputs\target_disaster_analysis.jpg
+```
+
+탐지 0건은 해당 객체나 위험이 없다는 증거가 아닙니다. 특히 YOLO-World 건물
+탐지는 실험 기능이므로 장면별 검증 없이 위험 근거로 사용하지 않습니다.
+
 기본 임계값 `0.20`은 모델 카드의 권장값입니다. 탐지 결과를 만들기 위해 임계값을 임의로 낮추지 않습니다. 이 모델은 조기 산불 연기만 탐지하며 사람·차량·건물과 불꽃 클래스는 별도 모델이 필요합니다.
 
 환경변수:
