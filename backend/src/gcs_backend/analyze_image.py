@@ -16,7 +16,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--coco-model", type=Path, required=True)
     parser.add_argument("--fire-smoke-model", type=Path, required=True)
-    parser.add_argument("--early-smoke-model", type=Path, required=True)
+    parser.add_argument(
+        "--early-smoke-model",
+        type=Path,
+        help="Optional Pyronear model used only to recheck low-confidence smoke",
+    )
+    parser.add_argument("--early-smoke-recheck-threshold", type=float, default=0.45)
     parser.add_argument("--world-model", type=Path)
     parser.add_argument("--grounding-dino-model")
     parser.add_argument(
@@ -68,6 +73,46 @@ def _world_objects(model_path: Path, frame, confidence: float) -> tuple[list[dic
     }
 
 
+def should_recheck_early_smoke(objects: list[dict], threshold: float) -> bool:
+    """Recheck only smoke that the primary hazard model found with weak evidence."""
+    smoke_confidences = [
+        float(item["adjusted_confidence"])
+        for item in objects
+        if item.get("class_name") == "smoke"
+    ]
+    return bool(smoke_confidences) and max(smoke_confidences) < threshold
+
+
+def _box_iou(left: dict, right: dict) -> float:
+    lx2, ly2 = left["x"] + left["width"], left["y"] + left["height"]
+    rx2, ry2 = right["x"] + right["width"], right["y"] + right["height"]
+    intersection = max(0.0, min(lx2, rx2) - max(left["x"], right["x"])) * max(
+        0.0, min(ly2, ry2) - max(left["y"], right["y"])
+    )
+    union = left["width"] * left["height"] + right["width"] * right["height"] - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def merge_recheck_objects(primary: list[dict], recheck: list[dict]) -> list[dict]:
+    """Merge Pyronear confirmations without emitting duplicate smoke boxes."""
+    merged = list(primary)
+    for candidate in recheck:
+        duplicate_index = next(
+            (
+                index
+                for index, current in enumerate(merged)
+                if current.get("class_name") == candidate.get("class_name") == "smoke"
+                and _box_iou(current["bounding_box"], candidate["bounding_box"]) >= 0.5
+            ),
+            None,
+        )
+        if duplicate_index is None:
+            merged.append(candidate)
+        elif candidate["adjusted_confidence"] > merged[duplicate_index]["adjusted_confidence"]:
+            merged[duplicate_index] = candidate
+    return merged
+
+
 def main() -> None:
     args = parse_args()
     frame = cv2.imread(str(args.image))
@@ -79,7 +124,6 @@ def main() -> None:
     for detector in (
         OnnxCocoDetector(args.coco_model, args.confidence),
         OnnxFireSmokeDetector(args.fire_smoke_model, args.confidence),
-        OnnxSmokeDetector(args.early_smoke_model, 0.20),
     ):
         message = detector.message(0, now, args.stability, frame)
         payload = message["payload"]
@@ -88,6 +132,20 @@ def main() -> None:
         for item in payload["objects"]:
             item.setdefault("source_model", component["model"])
             objects.append(item)
+    if args.early_smoke_model and should_recheck_early_smoke(
+        objects, args.early_smoke_recheck_threshold
+    ):
+        detector = OnnxSmokeDetector(args.early_smoke_model, 0.20)
+        message = detector.message(0, now, args.stability, frame)
+        payload = message["payload"]
+        component = payload["detector"] | {
+            "detections": len(payload["objects"]),
+            "role": "low-confidence-smoke-recheck",
+        }
+        components.append(component)
+        for item in payload["objects"]:
+            item.setdefault("source_model", component["model"])
+        objects = merge_recheck_objects(objects, payload["objects"])
     if args.world_model:
         world_objects, component = _world_objects(
             args.world_model, frame, args.world_confidence

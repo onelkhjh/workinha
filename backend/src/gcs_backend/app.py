@@ -12,7 +12,7 @@ import cv2
 
 from .briefing import MockBriefingService
 from .contracts import envelope
-from .detection import MockDetector, OnnxSmokeDetector
+from .detection import MockDetector, OnnxFireSmokeDetector
 from .frame_broker import FrameBroker
 from .incidents import IncidentTracker
 from .telemetry import TelemetryGenerator
@@ -22,7 +22,7 @@ app = FastAPI(title="Smart Drone GCS Backend", version="0.1.0")
 BASE_TIME = datetime(2026, 6, 28, tzinfo=timezone.utc)
 INTERVAL_SECONDS = 0.5
 DEFAULT_VIDEO_PATH = Path(__file__).resolve().parents[3] / "samples" / "videos" / "demo.mp4"
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[3] / "models" / "pyronear-smoke" / "best.onnx"
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[3] / "models" / "fire-smoke" / "best.onnx"
 _broker: FrameBroker | None = None
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -107,7 +107,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     mode = detector_mode()
     try:
         if mode == "onnx":
-            detector = OnnxSmokeDetector(model_path())
+            detector = OnnxFireSmokeDetector(model_path())
             broker = frame_broker()
             broker.start()
         elif mode == "mock":

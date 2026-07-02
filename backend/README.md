@@ -43,7 +43,7 @@ MJPEG와 ONNX 추론은 하나의 Frame Broker를 공유합니다. MJPEG의 `X-F
 - 사건: 같은 종류의 탐지를 하나의 사건으로 연결, 2회 확인 시 active
 - 위험도: 지속 시간 30점, 신뢰도 30점, 사람 25점, 영역 증가 15점
 
-첫 버전은 녹화 영상 MJPEG와 Pyronear ONNX 연기 탐지를 제공합니다. WebSocket은 기본적으로 실제 ONNX 모드이며 `GCS_DETECTOR_MODE=mock`을 지정한 경우에만 Mock 탐지를 사용합니다. GPT 등 외부 API는 아직 사용하지 않습니다.
+첫 버전은 녹화 영상 MJPEG와 화재·연기 ONNX 탐지를 제공합니다. WebSocket은 `fire-smoke` 모델을 기본으로 사용하며 `GCS_DETECTOR_MODE=mock`을 지정한 경우에만 Mock 탐지를 사용합니다. GPT 등 외부 API는 아직 사용하지 않습니다.
 
 ## 실제 연기 탐지 실험
 
@@ -72,7 +72,8 @@ COCO 클래스가 아니므로 별도 모델이 필요합니다.
 
 ## 통합 재난 장면 분석
 
-COCO 객체, 화재·연기, 초기 산불 연기와 개방형 건물 탐지를 한 결과로 결합합니다.
+COCO 객체, 화재·연기와 개방형 건물 탐지를 한 결과로 결합합니다. Pyronear 모델은
+기본 탐지기가 낮은 보정 신뢰도의 연기를 검출했을 때만 선택적으로 재확인합니다.
 
 ```powershell
 .venv\Scripts\python -m pip install -e ".[world]"
@@ -82,6 +83,7 @@ COCO 객체, 화재·연기, 초기 산불 연기와 개방형 건물 탐지를 
   --coco-model models\yolo11-coco\yolo11n.onnx `
   --fire-smoke-model models\fire-smoke\best.onnx `
   --early-smoke-model models\pyronear-smoke\best.onnx `
+  --early-smoke-recheck-threshold 0.45 `
   --world-model models\yolo-world\building-fire-smoke.pt `
   --grounding-dino-model IDEA-Research/grounding-dino-tiny `
   --output outputs\target_disaster_analysis.jpg
@@ -95,7 +97,7 @@ COCO 객체, 화재·연기, 초기 산불 연기와 개방형 건물 탐지를 
 환경변수:
 
 - `GCS_DETECTOR_MODE`: `onnx`(기본) 또는 `mock`
-- `GCS_MODEL_PATH`: ONNX 모델 경로
+- `GCS_MODEL_PATH`: 화재·연기 ONNX 모델 경로(기본 `models/fire-smoke/best.onnx`)
 - `GCS_VIDEO_PATH`: 입력 영상 경로
 
 ## 장면 단위 평가
