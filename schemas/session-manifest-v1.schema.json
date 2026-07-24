@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/gcs/session-manifest-v1.schema.json",
+  "title": "Normalized GCS session manifest v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "session_id", "source_type", "platform_type", "status", "time", "coordinates", "files"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "session_id": { "type": "string", "minLength": 1 },
+    "source_type": { "type": "string", "minLength": 1 },
+    "platform_type": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "minLength": 1 },
+    "time": {
+      "type": "object", "additionalProperties": true,
+      "required": ["basis", "start_ns", "end_ns", "sync_quality"],
+      "properties": {
+        "basis": { "const": "utc_unix_ns" },
+        "start_ns": { "type": "integer", "minimum": 1 },
+        "end_ns": { "type": "integer", "minimum": 1 },
+        "sync_quality": { "enum": ["exact", "metadata", "estimated", "unknown"] },
+        "sync_error_ms": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "coordinates": {
+      "type": "object", "additionalProperties": true,
+      "required": ["geodetic", "local", "unity_mapping", "origin_wgs84"],
+      "properties": {
+        "geodetic": { "const": "WGS84" }, "local": { "const": "ENU" },
+        "unity_mapping": { "const": "x=east,y=up,z=north" }
+      }
+    },
+    "files": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["role", "path", "format", "sha256"],
+        "properties": {
+          "role": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "format": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    }
+  }
+}
