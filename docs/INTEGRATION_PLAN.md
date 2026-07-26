@@ -122,16 +122,17 @@ threshold, 라이선스, 실행 provider를 model manifest와 분석 결과에 �
 
 현재 지도 표시 기본값은 FBX Transform
 `f_fac_building_28_202606_2/1/3_CHUNK_MESH_mesh_geometry`의 옥상 중심을 세션 ENU 원점에
-맞추고 `displayScale=8.0`을 적용한다. 이는 데모 가독성을 위한 시각 정렬이며 GPS·ENU 값이나
+맞추고 `displayScale=0.65`를 적용한다. 이는 데모 가독성을 위한 시각 정렬이며 GPS·ENU 값이나
 물리 단위를 변경하지 않는다. 측량 수준의 정합으로 해석하지 않고 Inspector 설정으로 유지한다.
 
 로그 수평 이동은 canonical ENU 값을 바꾸지 않고 세션의 East/North 전체 범위 중 큰 값을
 `targetHorizontalSize=1.5` Unity unit에 맞추는 자동 표시 축척을 사용한다. 축척은 지나치게
 짧거나 긴 로그에서도 안정적으로 보이도록 `0.0001`~`0.1` 범위로 제한한다. 고도는 같은
 축척에 `altitudeExaggeration=1.0`을 적용하며, 자동 맞춤을 끄면 기존 수동 수평·고도 축척을
-사용한다. 건물 기준 시각 정렬을 위해 수평 궤적에 200° 회전을 적용한다. 이 회전과 축척은
-표시 전용이며 원본 ENU 좌표를 변경하지 않는다. 드론 playback avatar의 최대 mesh 크기는
-0.125 Unity unit으로 맞춰 이동 범위와 무관하게 식별 가능하게 한다. 실제 GPS에는
+사용한다. 건물 기준 시각 정렬을 위해 수평 궤적에 200° 회전을 적용한다. 두 지도 기준점의
+`0.662713` Unity unit을 실측 `335 m`에 맞춰 현재 데모 로그에는
+`0.001978247 Unity unit/m` 환산을 사용한다. 이 회전과 축척은 표시 전용이며 원본 ENU 좌표를
+변경하지 않는다. 드론 playback avatar의 최대 mesh 크기는 `0.015` Unity unit으로 맞춘다. 실제 GPS에는
 수평 정확도 20 m, 최대 순간 속도 12 m/s gate와 5점 median filter를 적용해 파생 telemetry를
 만들며, 설정과 제거된 샘플 수는 session manifest에 기록한다.
 

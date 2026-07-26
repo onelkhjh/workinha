@@ -10,10 +10,11 @@ namespace IwGcs.Visualization
         [SerializeField] private Transform mapRoot;
         [SerializeField] private Camera previewCamera;
         [SerializeField] private PlaybackSpatialMapper spatialMapper;
+        [SerializeField] private bool alignMapOnLoad;
         [SerializeField, Min(1f)] private float cameraPadding = 1.3f;
         [SerializeField] private string anchorTransformName =
             "f_fac_building_28_202606_2/1/3_CHUNK_MESH_mesh_geometry";
-        [SerializeField, Min(0.01f)] private float displayScale = 8f;
+        [SerializeField, Min(0.01f)] private float displayScale = 0.65f;
 
         private readonly List<TelemetrySample> samples = new();
         private bool prepared;
@@ -43,7 +44,8 @@ namespace IwGcs.Visualization
             if (!TryGetPositionBounds(out var bounds, out var projectedOrigin))
                 return;
 
-            AlignMap(projectedOrigin);
+            if (alignMapOnLoad)
+                AlignMap(projectedOrigin);
             FitPreviewCamera(bounds);
         }
 
@@ -80,9 +82,7 @@ namespace IwGcs.Visualization
                     anchorBounds.center.x,
                     anchorBounds.max.y,
                     anchorBounds.center.z);
-                var sessionOriginWorld = mapRoot.parent != null
-                    ? mapRoot.parent.TransformPoint(Vector3.zero)
-                    : Vector3.zero;
+                var sessionOriginWorld = transform.TransformPoint(spatialMapper.DisplayOrigin);
                 mapRoot.position += sessionOriginWorld - anchorRoofCenter;
                 Debug.Log(
                     $"Map display aligned to anchor '{anchorTransformName}' at {displayScale:0.###}x scale. " +

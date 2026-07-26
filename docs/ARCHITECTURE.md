@@ -101,6 +101,31 @@ telemetry 표시 축척은 `PlaybackSpatialMapper` 한 곳에서만 적용하며
 크기에 맞추고, 궤적·기체 위치·카메라가 동일한 계산 결과를 공유한다. 자동 축척은 지도
 모델의 측량 축척이나 지리 정합을 변경하지 않으며, 지도 정합 정보가 없는 상태에서 실제
 건물 위치와 일치한다고 해석하지 않는다.
+씬에서 지정한 세션 시작 Transform(`LogStartPoint`)은 움직이지 않는다.
+`PlaybackSpatialMapper`는 시작 Transform의 world position을 세션 콘텐츠의 local space로 한 번만
+변환하고, 첫 유효 텔레메트리 위치를 그 지점에 맞춰 드론, 궤적, 카메라에 동일하게 적용한다.
+명시적 Transform 참조가 없으면 설정된 이름으로 시작점을 찾아 사용한다.
+고정 시작점과 재생 중 위치가 변경되는 UAV avatar는 서로 다른 Transform이어야 하며, 지도
+시각 정렬 역시 콘텐츠의 `(0,0,0)`이 아니라 이 시작점의 표시 원점을 기준으로 수행한다.
+AR 콘텐츠 배치가 `Start()`에서 변경될 수 있으므로 표시 원점의 world→local 변환은 세션
+구성 시점에 다시 계산한다. 이 과정에서도 `LogStartPoint` 자체의 Transform은 변경하지 않는다.
+에디터에서 맵과 `LogStartPoint`를 수동 정합한 데모 씬은 자동 AR 전방 배치와 런타임 맵
+anchor 정렬, 터치 재배치를 비활성화한다. 각 기능은 명시적으로 켠 경우에만 수동 배치를
+덮어쓸 수 있다.
+로그의 자동 표시 축척에는 별도의 `logScaleCorrection` 배율을 적용할 수 있으며, 이 값은
+원본 ENU 미터 값이 아니라 Unity 표시 크기만 보정한다. 3인칭 카메라는 드론의 수평 forward를
+우선 사용해 비행체가 보는 방향을 보여주고, 유효한 방향을 얻지 못하면 이동 방향을 사용한다.
+현재 모델 asset의 forward 축은 표시 yaw와 반대이므로 카메라 어댑터에서 이를 명시적으로
+반전한다. iwlog2 데모는 두 지도 기준점 사이 `0.662713` Unity unit이 실측 거리 `335 m`에
+대응하도록 자동 맞춤 결과에 `0.03556843` 표시 배율을 적용한다.
+이 측정으로 얻은 지도 표시 환산은 `1 m = 0.001978247 Unity unit`, 역환산은
+`1 Unity unit = 505.497959 m`이다. 현재 iwlog2 세션의 유효 ENU 수평 범위는
+East `8.042721 m`, North `26.969652 m`이며, 자동 맞춤 전 scale은
+`1.5 / 26.969652 = 0.055618070 Unity unit/m`이다. 여기에 보정 배율을 곱한 최종 로그
+표시 scale은 지도 환산과 같은 `0.001978247 Unity unit/m`이다. 이 환산은 현재 두 기준점과
+실측값에 대한 데모 정합값이며, 다른 지도·세션에 일반적인 물리 축척으로 적용하지 않는다.
+iwlog2 데모의 원본 고도와 품질 정보는 데이터 모델과 UI에 보존하지만, 지도 위 재생에서는
+`applyAltitudeChanges=false`로 설정해 시작점 기준의 수직 위치를 고정한다.
 
 ### 3.3 AI 분석
 
@@ -199,8 +224,12 @@ Unity importer에서 ENU→Unity 축 변환을 한 번만 적용한다. Android/
 
 RPY 패널은 저장 계약이 아니라 표시용 파생값이다. 단위 quaternion에서 intrinsic ZYX
 (roll-pitch-yaw) 순서로 계산하며 내부 계산은 rad, UI 표시는 명시적으로 deg를 사용한다.
+현재 Unity 기체 표시는 source frame 검증 전 임시 동작으로 yaw만 적용한다. ENU의
+East→North yaw를 Unity Y축의 North→East 회전으로 변환하며, 직렬화된 offset으로 모델의
+forward 축 차이를 보정할 수 있다. roll/pitch와 canonical body-to-ENU 전체 자세 적용은
+source frame 검증 후 활성화한다.
 `orientation_quality=source_frame_unverified`인 값은 패널에 검증 전 상태를 함께 표시하고,
-body 축과 ENU→Unity 자세 변환이 검증되기 전에는 가상 UAV Transform 회전에 적용하지 않는다.
+검증 전 임시 yaw 표시가 활성화된 경우에도 이를 확정된 기체 자세로 간주하지 않는다.
 
 실기체에서는 autopilot body frame(대개 FRD/NED 계열)과 카메라 gimbal frame이 추가되므로,
 frame graph 형태의 변환 체인을 유지하는 것이 좋다.

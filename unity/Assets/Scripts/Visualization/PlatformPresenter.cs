@@ -11,7 +11,9 @@ namespace IwGcs.Visualization
         [SerializeField] private SessionRepository repository;
         [SerializeField] private PlaybackClock playbackClock;
         [SerializeField] private PlaybackSpatialMapper spatialMapper;
-        [SerializeField, Min(0f)] private float heightAboveMapMeters = 0.015f;
+        [SerializeField, Min(0f)] private float heightAboveMapMeters = 0.025f;
+        [SerializeField] private bool applyUnverifiedYaw = true;
+        [SerializeField] private float yawOffsetDegrees;
 
         private readonly List<TelemetrySample> samples = new();
 
@@ -54,7 +56,14 @@ namespace IwGcs.Visualization
                 vehicle.gameObject.SetActive(false);
             }
 
-            // Canonical body-to-ENU frame verification is pending, so orientation is intentionally not applied.
+            // Temporary visualization: Sensor Logger's source frame is still unverified, so only yaw is
+            // applied. ENU yaw is measured East -> North, while Unity's Y rotation is North -> East.
+            if (applyUnverifiedYaw &&
+                AttitudeDisplayConverter.TryConvert(sample, out var attitude))
+            {
+                var unityYawDegrees = 90f - (float)attitude.YawDeg + yawOffsetDegrees;
+                vehicle.localRotation = Quaternion.Euler(0f, unityYawDegrees, 0f);
+            }
         }
     }
 }

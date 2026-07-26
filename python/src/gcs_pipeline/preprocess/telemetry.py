@@ -219,13 +219,17 @@ def preprocess_sensor_logger(
     if not location:
         raise ValueError("Location.csv has no finite location samples")
 
-    origin_latitude, origin_longitude, origin_altitude = location[0].values[:3]
-    origin_easting, origin_northing = geodetic_to_epsg5186(origin_latitude, origin_longitude)
+    provisional_latitude, provisional_longitude, provisional_altitude = location[0].values[:3]
     enu_location = [
         TimedValue(
             sample.timestamp_ns,
             (
-                *geodetic_to_enu(*sample.values[:3], origin_latitude, origin_longitude, origin_altitude),
+                *geodetic_to_enu(
+                    *sample.values[:3],
+                    provisional_latitude,
+                    provisional_longitude,
+                    provisional_altitude,
+                ),
                 *geodetic_to_epsg5186(sample.values[0], sample.values[1]),
                 *sample.values[3:],
             ),
@@ -240,6 +244,29 @@ def preprocess_sensor_logger(
     )
     if not enu_location:
         raise ValueError("Location.csv has no samples after configured position filtering")
+
+    # A poor first GPS fix may be rejected above. Keep the canonical ENU origin attached to the
+    # first usable (and smoothed) position instead of leaving the whole session displaced from a
+    # discarded raw sample.
+    first_position = enu_location[0]
+    origin_east, origin_north, origin_up = first_position.values[:3]
+    enu_location = [
+        TimedValue(
+            sample.timestamp_ns,
+            (
+                sample.values[0] - origin_east,
+                sample.values[1] - origin_north,
+                sample.values[2] - origin_up,
+                *sample.values[3:],
+            ),
+        )
+        for sample in enu_location
+    ]
+    origin_source = next(
+        sample for sample in location if sample.timestamp_ns == first_position.timestamp_ns
+    )
+    origin_latitude, origin_longitude, origin_altitude = origin_source.values[:3]
+    origin_easting, origin_northing = first_position.values[3:5]
     streams = [enu_location, orientation, accelerometer, gyroscope]
     start_ns = min(stream[0].timestamp_ns for stream in streams if stream)
     end_ns = max(stream[-1].timestamp_ns for stream in streams if stream)

@@ -139,6 +139,8 @@ namespace IwGcs.Editor
             line.endColor = new Color(1f, 0.35f, 0.05f, 1f);
 
             var vehicle = CreatePlaybackAvatar(content.transform);
+            CreateScalePoint(content.transform, "ScalePoint_A", new Vector3(-0.5f, 0f, 0f));
+            CreateScalePoint(content.transform, "ScalePoint_B", new Vector3(0.5f, 0f, 0f));
 
             var clock = content.AddComponent<PlaybackClock>();
             var spatialMapper = content.AddComponent<PlaybackSpatialMapper>();
@@ -189,6 +191,13 @@ namespace IwGcs.Editor
             Debug.Log("IW GCS AR demo scene created: Assets/Scenes/ARMapDemo.unity");
         }
 
+        private static void CreateScalePoint(Transform parent, string name, Vector3 localPosition)
+        {
+            var point = new GameObject(name);
+            point.transform.SetParent(parent, false);
+            point.transform.localPosition = localPosition;
+        }
+
         private static GameObject CreatePlaybackAvatar(Transform parent)
         {
             var avatarRoot = new GameObject("Flight Log UAV Avatar");
@@ -200,7 +209,7 @@ namespace IwGcs.Editor
                 var fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 fallback.name = "Fallback UAV Mesh";
                 fallback.transform.SetParent(avatarRoot.transform, false);
-                fallback.transform.localScale = new Vector3(0.28f, 0.1f, 0.4f);
+                fallback.transform.localScale = new Vector3(0.035f, 0.0125f, 0.05f);
                 fallback.GetComponent<Renderer>().sharedMaterial.color = new Color(1f, 0.2f, 0.1f);
                 return avatarRoot;
             }
@@ -218,7 +227,7 @@ namespace IwGcs.Editor
                 bounds.Encapsulate(renderers[index].bounds);
             var maximumSize = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
             if (maximumSize > 0.0001f)
-                model.transform.localScale = Vector3.one * (0.125f / maximumSize);
+                model.transform.localScale = Vector3.one * (0.015f / maximumSize);
 
             bounds = renderers[0].bounds;
             for (var index = 1; index < renderers.Length; index++)

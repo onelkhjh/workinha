@@ -108,6 +108,49 @@ def test_position_filter_rejects_bad_accuracy_and_speed_jump() -> None:
     assert [sample.timestamp_ns for sample in filtered] == [0, 1_000_000_000, 4_000_000_000]
 
 
+def test_preprocess_rebases_enu_to_first_position_after_filtering(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    times = [1_700_000_000_000_000_000, 1_700_000_001_000_000_000]
+    _write_csv(
+        source / "Location.csv",
+        ["time", "latitude", "longitude", "altitude", "horizontalAccuracy", "verticalAccuracy"],
+        [
+            [times[0], 37.0, 127.0, 10.0, 100.0, 4.0],
+            [times[1], 37.001, 127.001, 11.0, 3.0, 4.0],
+        ],
+    )
+    _write_csv(
+        source / "Orientation.csv",
+        ["time", "qx", "qy", "qz", "qw"],
+        [[times[0], 0, 0, 0, 1], [times[1], 0, 0, 0, 1]],
+    )
+    for name in ("Accelerometer.csv", "Gyroscope.csv"):
+        _write_csv(
+            source / name,
+            ["time", "x", "y", "z"],
+            [[times[0], 0, 0, 0], [times[1], 0, 0, 0]],
+        )
+
+    manifest = preprocess_sensor_logger(
+        source,
+        tmp_path / "output",
+        rate_hz=1,
+        position_median_window=1,
+    )
+    with (tmp_path / "output" / "telemetry.csv").open(
+        "r", encoding="utf-8", newline=""
+    ) as stream:
+        rows = list(csv.DictReader(stream))
+    first_valid = next(row for row in rows if row["position_valid"] == "1")
+
+    assert math.isclose(float(first_valid["east_m"]), 0.0, abs_tol=1e-6)
+    assert math.isclose(float(first_valid["north_m"]), 0.0, abs_tol=1e-6)
+    assert math.isclose(float(first_valid["up_m"]), 0.0, abs_tol=1e-6)
+    assert manifest["coordinates"]["origin_wgs84"]["latitude_deg"] == 37.001
+    assert manifest["preprocessing"]["position_filter"]["accuracy_rejected"] == 1
+
+
 def test_manifest_contract_rejects_unsafe_file_path() -> None:
     from gcs_pipeline.contracts import validate_session_manifest_v1
 

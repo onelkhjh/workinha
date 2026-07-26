@@ -12,6 +12,8 @@ namespace IwGcs.AR
         [SerializeField] private Transform content;
         [SerializeField] private Camera arCamera;
         [SerializeField] private float editorDistance = 2f;
+        [SerializeField] private bool placeInFrontOfCameraInEditor;
+        [SerializeField] private bool allowRuntimePlacement;
 
         private static readonly List<ARRaycastHit> Hits = new();
         private bool placed;
@@ -19,13 +21,14 @@ namespace IwGcs.AR
         private void Start()
         {
 #if UNITY_EDITOR
-            PlaceInFrontOfCamera();
+            if (placeInFrontOfCameraInEditor)
+                PlaceInFrontOfCamera();
 #endif
         }
 
         private void Update()
         {
-            if (placed || content == null || raycastManager == null || Input.touchCount == 0)
+            if (!allowRuntimePlacement || placed || content == null || raycastManager == null || Input.touchCount == 0)
                 return;
             var touch = Input.GetTouch(0);
             if (touch.phase != TouchPhase.Began || EventSystem.current?.IsPointerOverGameObject(touch.fingerId) == true)
