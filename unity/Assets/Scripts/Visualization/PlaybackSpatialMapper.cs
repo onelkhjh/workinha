@@ -22,7 +22,7 @@ namespace IwGcs.Visualization
         [SerializeField] private bool applyAltitudeChanges;
         [SerializeField] private float trajectoryYawDegrees = 200f;
         [SerializeField] private Transform sessionOriginTransform;
-        [SerializeField] private string sessionOriginTransformName = "LogStartPoint";
+        [SerializeField] private string sessionOriginTransformName = "GPS_LOG_ORIGIN";
         [SerializeField] private Vector3 sessionOriginOffset;
 
         private float horizontalScale;

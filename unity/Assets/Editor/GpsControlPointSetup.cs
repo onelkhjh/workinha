@@ -64,6 +64,10 @@ namespace IwGcs.Editor
             changed |= EnsurePoint(root.transform, "A", new Vector3(-0.5f, 0.15f, 0f));
             changed |= EnsurePoint(root.transform, "B", new Vector3(0f, 0.15f, 0f));
             changed |= EnsurePoint(root.transform, "C", new Vector3(0.5f, 0.15f, 0f));
+            changed |= EnsureLogOrigin(root.transform);
+            changed |= GpsControlPoint.UpdateLogOriginFromControlPoints(root.transform);
+            changed |= EnsureGpsLogOriginMapping(root.transform);
+            changed |= RemoveLegacyDisplayAnchor();
             changed |= EnsureTrajectoryRenderer();
 
             if (!changed)
@@ -87,6 +91,53 @@ namespace IwGcs.Editor
             pointObject.transform.SetParent(root, worldPositionStays: false);
             pointObject.transform.localPosition = initialPosition;
             pointObject.AddComponent<GpsControlPoint>().Configure(id, 0.005f);
+            return true;
+        }
+
+        private static bool EnsureLogOrigin(Transform root)
+        {
+            var child = root.Find("GPS_LOG_ORIGIN");
+            if (child != null)
+                return false;
+
+            var pointObject = new GameObject("GPS_LOG_ORIGIN");
+            Undo.RegisterCreatedObjectUndo(pointObject, "Create log GPS origin");
+            pointObject.transform.SetParent(root, worldPositionStays: false);
+            pointObject.transform.localPosition = new Vector3(0.3499813f, 0.0826972f, 1.2708197f);
+            var point = pointObject.AddComponent<GpsControlPoint>();
+            point.Configure("LOG_ORIGIN", 0.007f);
+            point.SetCoordinates(37.4508582, 126.6515406);
+            return true;
+        }
+
+        private static bool EnsureGpsLogOriginMapping(Transform root)
+        {
+            var mapper = Object.FindFirstObjectByType<PlaybackSpatialMapper>();
+            var logOrigin = root.Find("GPS_LOG_ORIGIN");
+            if (mapper == null || logOrigin == null)
+                return false;
+
+            var serializedMapper = new SerializedObject(mapper);
+            var transformProperty = serializedMapper.FindProperty("sessionOriginTransform");
+            var nameProperty = serializedMapper.FindProperty("sessionOriginTransformName");
+            var changed = transformProperty.objectReferenceValue != logOrigin ||
+                          nameProperty.stringValue != "GPS_LOG_ORIGIN";
+            if (!changed)
+                return false;
+
+            transformProperty.objectReferenceValue = logOrigin;
+            nameProperty.stringValue = "GPS_LOG_ORIGIN";
+            serializedMapper.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
+
+        private static bool RemoveLegacyDisplayAnchor()
+        {
+            var legacy = GameObject.Find("PlaybackDisplayAnchor") ?? GameObject.Find("LogStartPoint");
+            if (legacy == null)
+                return false;
+
+            Undo.DestroyObjectImmediate(legacy);
             return true;
         }
 

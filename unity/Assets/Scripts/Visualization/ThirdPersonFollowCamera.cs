@@ -5,7 +5,7 @@ namespace IwGcs.Visualization
     public sealed class ThirdPersonFollowCamera : MonoBehaviour
     {
         [SerializeField] private Transform target;
-        [SerializeField, Min(0.05f)] private float followDistance = 0.25f;
+        [SerializeField, Min(0.05f)] private float followDistance = 0.20f;
         [SerializeField, Min(0f)] private float followHeight = 0.12f;
         [SerializeField, Min(0f)] private float lookAhead = 0.08f;
         [SerializeField, Min(0f)] private float focusHeight = 0.015f;
