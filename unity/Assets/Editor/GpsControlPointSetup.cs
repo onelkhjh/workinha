@@ -103,16 +103,15 @@ namespace IwGcs.Editor
             var pointObject = new GameObject("GPS_LOG_ORIGIN");
             Undo.RegisterCreatedObjectUndo(pointObject, "Create log GPS origin");
             pointObject.transform.SetParent(root, worldPositionStays: false);
-            pointObject.transform.localPosition = new Vector3(0.3499813f, 0.0826972f, 1.2708197f);
+            pointObject.transform.localPosition = Vector3.zero;
             var point = pointObject.AddComponent<GpsControlPoint>();
             point.Configure("LOG_ORIGIN", 0.007f);
-            point.SetCoordinates(37.4508582, 126.6515406);
             return true;
         }
 
         private static bool EnsureGpsLogOriginMapping(Transform root)
         {
-            var mapper = Object.FindFirstObjectByType<PlaybackSpatialMapper>();
+            var mapper = Object.FindAnyObjectByType<PlaybackSpatialMapper>();
             var logOrigin = root.Find("GPS_LOG_ORIGIN");
             if (mapper == null || logOrigin == null)
                 return false;
@@ -143,7 +142,7 @@ namespace IwGcs.Editor
 
         private static bool EnsureTrajectoryRenderer()
         {
-            var presenter = Object.FindFirstObjectByType<TrajectoryPresenter>();
+            var presenter = Object.FindAnyObjectByType<TrajectoryPresenter>();
             if (presenter == null)
                 return false;
 

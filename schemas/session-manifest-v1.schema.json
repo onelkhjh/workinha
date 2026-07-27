@@ -27,7 +27,17 @@
       "required": ["geodetic", "local", "unity_mapping", "origin_wgs84"],
       "properties": {
         "geodetic": { "const": "WGS84" }, "local": { "const": "ENU" },
-        "unity_mapping": { "const": "x=east,y=up,z=north" }
+        "unity_mapping": { "const": "x=east,y=up,z=north" },
+        "origin_wgs84": {
+          "type": "object", "additionalProperties": true,
+          "required": ["latitude_deg", "longitude_deg", "altitude_m", "altitude_reference"],
+          "properties": {
+            "latitude_deg": { "type": "number", "minimum": -90, "maximum": 90 },
+            "longitude_deg": { "type": "number", "minimum": -180, "maximum": 180 },
+            "altitude_m": { "type": "number" },
+            "altitude_reference": { "type": "string", "minLength": 1 }
+          }
+        }
       }
     },
     "files": {

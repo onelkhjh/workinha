@@ -24,6 +24,7 @@ namespace IwGcs.Visualization
         [SerializeField] private Transform sessionOriginTransform;
         [SerializeField] private string sessionOriginTransformName = "GPS_LOG_ORIGIN";
         [SerializeField] private Vector3 sessionOriginOffset;
+        [SerializeField] private SessionRepository repository;
 
         private float horizontalScale;
         private float verticalScale;
@@ -39,6 +40,7 @@ namespace IwGcs.Visualization
         private void Awake()
         {
             UseManualScale();
+            repository ??= GetComponent<SessionRepository>();
             if (!string.IsNullOrWhiteSpace(sessionOriginTransformName))
             {
                 var originObject = GameObject.Find(sessionOriginTransformName);
@@ -60,6 +62,9 @@ namespace IwGcs.Visualization
         {
             if (configured)
                 return true;
+
+            if (!ApplyManifestGpsOrigin())
+                return false;
 
             if (!TryGetFirstValidPosition(samples, out canonicalSessionOrigin))
                 return false;
@@ -90,6 +95,39 @@ namespace IwGcs.Visualization
                 $"{horizontalScale:0.######} Unity units per metre " +
                 $"(log scale correction {logScaleCorrection:0.###}x).",
                 this);
+            return true;
+        }
+
+        private bool ApplyManifestGpsOrigin()
+        {
+            if (repository == null || !repository.TryGetOriginWgs84(out var origin))
+            {
+                Debug.LogError("The ready session did not provide a WGS84 origin.", this);
+                return false;
+            }
+
+            var marker = sessionOriginTransform != null
+                ? sessionOriginTransform.GetComponent<GpsControlPoint>()
+                : null;
+            if (marker == null)
+            {
+                Debug.LogError("GPS_LOG_ORIGIN must have a GpsControlPoint component.", this);
+                return false;
+            }
+
+            marker.SetCoordinates(origin.LatitudeDeg, origin.LongitudeDeg);
+            if (!GpsControlPoint.TryCalculateLogOriginPosition(
+                    marker.transform.parent,
+                    out _,
+                    out var calibratedPosition))
+            {
+                Debug.LogError("A/B/C GPS control points cannot calibrate the session origin.", this);
+                return false;
+            }
+
+            marker.transform.localPosition = calibratedPosition;
+            marker.transform.hasChanged = false;
+            RefreshDisplayOrigin();
             return true;
         }
 

@@ -36,6 +36,12 @@ namespace IwGcs.Data
             return dataSource != null && dataSource.TryGetTelemetryAtOrBefore(sessionTimeNs, out sample);
         }
 
+        public bool TryGetOriginWgs84(out Wgs84Origin origin)
+        {
+            origin = default;
+            return dataSource != null && dataSource.TryGetOriginWgs84(out origin);
+        }
+
         public void CopyTelemetryRange(long startTimeNs, long endTimeNs, List<TelemetrySample> destination)
         {
             if (dataSource == null)

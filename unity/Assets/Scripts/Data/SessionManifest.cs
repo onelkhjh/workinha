@@ -43,9 +43,16 @@ namespace IwGcs.Data
             if (manifest.time.sync_quality != "exact" && manifest.time.sync_quality != "metadata" &&
                 manifest.time.sync_quality != "estimated" && manifest.time.sync_quality != "unknown")
                 throw new FormatException("Session sync_quality is invalid.");
-            if (manifest.coordinates == null || manifest.coordinates.local != "ENU" ||
+            if (manifest.coordinates == null || manifest.coordinates.geodetic != "WGS84" ||
+                manifest.coordinates.local != "ENU" ||
                 manifest.coordinates.unity_mapping != "x=east,y=up,z=north")
                 throw new FormatException("Session coordinate contract is unsupported.");
+            var origin = manifest.coordinates.origin_wgs84;
+            if (origin == null || !IsFinite(origin.latitude_deg) || !IsFinite(origin.longitude_deg) ||
+                !IsFinite(origin.altitude_m) || origin.latitude_deg < -90.0 || origin.latitude_deg > 90.0 ||
+                origin.longitude_deg < -180.0 || origin.longitude_deg > 180.0 ||
+                string.IsNullOrWhiteSpace(origin.altitude_reference))
+                throw new FormatException("Session WGS84 origin is missing or invalid.");
             if (manifest.files == null || manifest.files.Length == 0)
                 throw new FormatException("Session file index is empty.");
 
@@ -91,10 +98,25 @@ namespace IwGcs.Data
             }
             return true;
         }
+
+        private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
     }
 
     [Serializable] public sealed class SessionManifestTime { public string basis; public long start_ns; public long end_ns; public string sync_quality; }
-    [Serializable] public sealed class SessionManifestCoordinates { public string local; public string unity_mapping; }
+    [Serializable] public sealed class SessionManifestCoordinates
+    {
+        public string local;
+        public string geodetic;
+        public string unity_mapping;
+        public SessionManifestWgs84Origin origin_wgs84;
+    }
+    [Serializable] public sealed class SessionManifestWgs84Origin
+    {
+        public double latitude_deg;
+        public double longitude_deg;
+        public double altitude_m;
+        public string altitude_reference;
+    }
     [Serializable] public sealed class SessionManifestTelemetry { public string file; public string sha256; }
     [Serializable] public sealed class SessionManifestFile { public string role; public string path; public string format; public string sha256; }
 }

@@ -10,6 +10,10 @@ namespace IwGcs.UI
         [SerializeField, Min(0.1f)] private float followZoom = 0.8f;
         [SerializeField] private Vector2 panelSize = new(390f, 390f);
         [SerializeField] private Vector2 bottomLeftMargin = new(8f, 8f);
+        [Header("UAV marker")]
+        [SerializeField, Min(12f)] private float droneMarkerSize = 200f;
+        [SerializeField] private Color droneMarkerColor = new(1f, 0.32f, 0.04f, 1f);
+        [SerializeField] private Color droneMarkerOutlineColor = new(0.02f, 0.02f, 0.025f, 0.95f);
 
         private GameObject hudRoot;
         private Camera mapCamera;
@@ -17,6 +21,7 @@ namespace IwGcs.UI
         private int mapFrameRefreshes;
         private float mapCameraHeight;
         private float mapCameraFarClip;
+        private RectTransform droneHeadingMarker;
 
         private void Awake()
         {
@@ -46,6 +51,9 @@ namespace IwGcs.UI
                 new Vector3(target.x, mapCameraHeight, target.z), Quaternion.Euler(90f, 0f, 0f));
             mapCamera.orthographicSize = followZoom;
             mapCamera.farClipPlane = mapCameraFarClip;
+            if (droneHeadingMarker != null)
+                droneHeadingMarker.localRotation = Quaternion.Euler(
+                    0f, 0f, -followTarget.eulerAngles.y);
         }
 
         private void BuildHud()
@@ -85,6 +93,7 @@ namespace IwGcs.UI
             };
             mapTexture.Create();
             mapObject.GetComponent<RawImage>().texture = mapTexture;
+            BuildDroneMarker(panel.transform);
 
             var titleObject = new GameObject("Title", typeof(RectTransform), typeof(Text), typeof(Outline));
             titleObject.transform.SetParent(panel.transform, false);
@@ -110,6 +119,115 @@ namespace IwGcs.UI
             mapCamera.allowHDR = false;
             mapCamera.allowMSAA = true;
             mapCamera.depth = -20f;
+        }
+
+        private void BuildDroneMarker(Transform parent)
+        {
+            var overlayObject = new GameObject("UAV Overlay", typeof(RectTransform), typeof(Canvas));
+            overlayObject.transform.SetParent(parent, false);
+            var overlayRect = overlayObject.GetComponent<RectTransform>();
+            overlayRect.anchorMin = Vector2.zero;
+            overlayRect.anchorMax = Vector2.one;
+            overlayRect.offsetMin = overlayRect.offsetMax = Vector2.zero;
+            var overlayCanvas = overlayObject.GetComponent<Canvas>();
+            overlayCanvas.overrideSorting = true;
+            overlayCanvas.sortingOrder = 86;
+
+            var markerObject = new GameObject(
+                "UAV Heading Marker",
+                typeof(RectTransform));
+            markerObject.transform.SetParent(overlayObject.transform, false);
+            droneHeadingMarker = markerObject.GetComponent<RectTransform>();
+            droneHeadingMarker.anchorMin = droneHeadingMarker.anchorMax = new Vector2(0.5f, 0.5f);
+            droneHeadingMarker.pivot = new Vector2(0.5f, 0.5f);
+            droneHeadingMarker.anchoredPosition = Vector2.zero;
+            droneHeadingMarker.sizeDelta = Vector2.one * droneMarkerSize;
+
+            var armLength = droneMarkerSize * 0.68f;
+            var armThickness = Mathf.Max(8f, droneMarkerSize * 0.08f);
+            CreateMarkerPart(markerObject.transform, "Arm NE-SW", new Vector2(armLength, armThickness),
+                Vector2.zero, 45f, droneMarkerOutlineColor);
+            CreateMarkerPart(markerObject.transform, "Arm NW-SE", new Vector2(armLength, armThickness),
+                Vector2.zero, -45f, droneMarkerOutlineColor);
+            CreateMarkerPart(markerObject.transform, "Arm NE-SW Color",
+                new Vector2(armLength, armThickness * 0.48f), Vector2.zero, 45f, droneMarkerColor);
+            CreateMarkerPart(markerObject.transform, "Arm NW-SE Color",
+                new Vector2(armLength, armThickness * 0.48f), Vector2.zero, -45f, droneMarkerColor);
+
+            var rotorOffset = droneMarkerSize * 0.24f;
+            var rotorSize = droneMarkerSize * 0.25f;
+            foreach (var position in new[]
+                     {
+                         new Vector2(-rotorOffset, -rotorOffset),
+                         new Vector2(-rotorOffset, rotorOffset),
+                         new Vector2(rotorOffset, -rotorOffset),
+                         new Vector2(rotorOffset, rotorOffset)
+                     })
+            {
+                CreateMarkerPart(markerObject.transform, "Rotor Outline", Vector2.one * rotorSize,
+                    position, 45f, droneMarkerOutlineColor);
+                CreateMarkerPart(markerObject.transform, "Rotor", Vector2.one * rotorSize * 0.68f,
+                    position, 45f, droneMarkerColor);
+            }
+
+            CreateMarkerPart(markerObject.transform, "Body Outline", Vector2.one * droneMarkerSize * 0.31f,
+                Vector2.zero, 45f, droneMarkerOutlineColor);
+            CreateMarkerPart(markerObject.transform, "Body", Vector2.one * droneMarkerSize * 0.22f,
+                Vector2.zero, 45f, droneMarkerColor);
+
+            var noseObject = new GameObject("UAV Nose", typeof(RectTransform), typeof(Text), typeof(Outline));
+            noseObject.transform.SetParent(markerObject.transform, false);
+            var noseRect = noseObject.GetComponent<RectTransform>();
+            noseRect.anchorMin = noseRect.anchorMax = new Vector2(0.5f, 0.5f);
+            noseRect.pivot = new Vector2(0.5f, 0.5f);
+            noseRect.anchoredPosition = new Vector2(0f, droneMarkerSize * 0.26f);
+            noseRect.sizeDelta = new Vector2(droneMarkerSize * 0.36f, droneMarkerSize * 0.36f);
+            var nose = noseObject.GetComponent<Text>();
+            nose.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            nose.fontSize = Mathf.RoundToInt(droneMarkerSize * 0.25f);
+            nose.fontStyle = FontStyle.Bold;
+            nose.alignment = TextAnchor.MiddleCenter;
+            nose.color = Color.white;
+            nose.text = "▲";
+            nose.raycastTarget = false;
+            noseObject.GetComponent<Outline>().effectColor = Color.black;
+
+            var labelObject = new GameObject("UAV Label", typeof(RectTransform), typeof(Text), typeof(Outline));
+            labelObject.transform.SetParent(overlayObject.transform, false);
+            var labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchorMin = labelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            labelRect.pivot = new Vector2(0.5f, 1f);
+            labelRect.anchoredPosition = new Vector2(0f, -droneMarkerSize * 0.75f);
+            labelRect.sizeDelta = new Vector2(70f, 24f);
+            var label = labelObject.GetComponent<Text>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = 14;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.white;
+            label.text = "UAV";
+            labelObject.GetComponent<Outline>().effectColor = Color.black;
+        }
+
+        private static void CreateMarkerPart(
+            Transform parent,
+            string objectName,
+            Vector2 size,
+            Vector2 position,
+            float rotationDegrees,
+            Color color)
+        {
+            var partObject = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+            partObject.transform.SetParent(parent, false);
+            var rect = partObject.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            rect.localRotation = Quaternion.Euler(0f, 0f, rotationDegrees);
+            var image = partObject.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
         }
 
         private void FrameMapCamera()

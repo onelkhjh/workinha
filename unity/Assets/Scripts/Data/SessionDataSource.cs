@@ -13,6 +13,7 @@ namespace IwGcs.Data
         [SerializeField] private string manifestRelativePath = "Session/session-manifest.json";
 
         private readonly List<TelemetrySample> telemetry = new();
+        private SessionManifest loadedManifest;
 
         public DataSourceStatus Status { get; private set; }
         public string ErrorMessage { get; private set; }
@@ -74,6 +75,7 @@ namespace IwGcs.Data
                 ValidateManifestRange(manifest, loaded);
                 telemetry.Clear();
                 telemetry.AddRange(loaded);
+                loadedManifest = manifest;
                 Status = DataSourceStatus.Ready;
                 AvailabilityChanged?.Invoke();
             }
@@ -91,6 +93,21 @@ namespace IwGcs.Data
 
             var index = UpperBound(sessionTimeNs) - 1;
             sample = telemetry[index];
+            return true;
+        }
+
+        public bool TryGetOriginWgs84(out Wgs84Origin origin)
+        {
+            origin = default;
+            var source = loadedManifest?.coordinates?.origin_wgs84;
+            if (Status != DataSourceStatus.Ready || source == null)
+                return false;
+
+            origin = new Wgs84Origin(
+                source.latitude_deg,
+                source.longitude_deg,
+                source.altitude_m,
+                source.altitude_reference);
             return true;
         }
 
@@ -141,6 +158,7 @@ namespace IwGcs.Data
         private void Fail(string message)
         {
             telemetry.Clear();
+            loadedManifest = null;
             ErrorMessage = message;
             Status = DataSourceStatus.Failed;
         }

@@ -15,6 +15,7 @@ namespace IwGcs.Visualization
         [SerializeField, Min(0.001f)] private float handleSize = 0.005f;
         [SerializeField] private double latitudeDeg;
         [SerializeField] private double longitudeDeg;
+        [SerializeField] private bool coordinatesConfigured;
 
         public string PointId => pointId;
         public double LatitudeDeg => latitudeDeg;
@@ -31,6 +32,7 @@ namespace IwGcs.Visualization
         {
             latitudeDeg = latitude;
             longitudeDeg = longitude;
+            coordinatesConfigured = true;
         }
 
         private void Update()
@@ -50,13 +52,30 @@ namespace IwGcs.Visualization
 
         public static bool UpdateLogOriginFromControlPoints(Transform root)
         {
+            if (!TryCalculateLogOriginPosition(root, out var logOrigin, out var calibratedPosition))
+                return false;
+
+            if ((logOrigin.transform.localPosition - calibratedPosition).sqrMagnitude < 1e-12f)
+                return false;
+
+            logOrigin.transform.localPosition = calibratedPosition;
+            logOrigin.transform.hasChanged = false;
+            return true;
+        }
+
+        public static bool TryCalculateLogOriginPosition(
+            Transform root,
+            out GpsControlPoint logOrigin,
+            out Vector3 calibratedPosition)
+        {
+            logOrigin = null;
+            calibratedPosition = default;
             if (root == null)
                 return false;
 
             GpsControlPoint pointA = null;
             GpsControlPoint pointB = null;
             GpsControlPoint pointC = null;
-            GpsControlPoint logOrigin = null;
             foreach (var point in root.GetComponentsInChildren<GpsControlPoint>(true))
             {
                 switch (point.pointId)
@@ -68,7 +87,8 @@ namespace IwGcs.Visualization
                 }
             }
 
-            if (pointA == null || pointB == null || pointC == null || logOrigin == null)
+            if (pointA == null || pointB == null || pointC == null || logOrigin == null ||
+                !logOrigin.coordinatesConfigured)
                 return false;
 
             var denominator =
@@ -90,16 +110,10 @@ namespace IwGcs.Visualization
                  (pointA.longitudeDeg - pointC.longitudeDeg) *
                  (logOrigin.latitudeDeg - pointC.latitudeDeg)) / denominator;
             var weightC = 1.0 - weightA - weightB;
-            var calibratedPosition =
+            calibratedPosition =
                 pointA.transform.localPosition * (float)weightA +
                 pointB.transform.localPosition * (float)weightB +
                 pointC.transform.localPosition * (float)weightC;
-
-            if ((logOrigin.transform.localPosition - calibratedPosition).sqrMagnitude < 1e-12f)
-                return false;
-
-            logOrigin.transform.localPosition = calibratedPosition;
-            logOrigin.transform.hasChanged = false;
             return true;
         }
 
@@ -124,11 +138,14 @@ namespace IwGcs.Visualization
                 fontSize = 8,
                 normal = { textColor = color }
             };
+            var label = pointId == LogOriginId && !coordinatesConfigured
+                ? "GPS LOG ORIGIN\n(waiting for session manifest)"
+                : $"GPS {pointId}\n{transform.position.x:0.######}, " +
+                  $"{transform.position.y:0.######}, {transform.position.z:0.######}\n" +
+                  $"{latitudeDeg:0.00000000}, {longitudeDeg:0.00000000}";
             Handles.Label(
                 transform.position + Vector3.up * handleSize * 1.8f,
-                $"GPS {pointId}\n{transform.position.x:0.######}, " +
-                $"{transform.position.y:0.######}, {transform.position.z:0.######}\n" +
-                $"{latitudeDeg:0.00000000}, {longitudeDeg:0.00000000}",
+                label,
                 labelStyle);
         }
 #endif

@@ -1028,6 +1028,9 @@ MonoBehaviour:
   followZoom: 0.8
   panelSize: {x: 390, y: 390}
   bottomLeftMargin: {x: 8, y: 8}
+  droneMarkerSize: 200
+  droneMarkerColor: {r: 1, g: 0.32, b: 0.04, a: 1}
+  droneMarkerOutlineColor: {r: 0.02, g: 0.02, b: 0.025, a: 0.95}
 --- !u!114 &1916507432
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1470,7 +1473,7 @@ Transform:
   m_GameObject: {fileID: 3451000001}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.47033948, y: -0.11, z: 1.2147968}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1490,8 +1493,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IwGcs.Visualization.GpsControlPoint
   pointId: LOG_ORIGIN
   handleSize: 0.007
-  latitudeDeg: 37.4508582
-  longitudeDeg: 126.6515406
+  latitudeDeg: 0
+  longitudeDeg: 0
+  coordinatesConfigured: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

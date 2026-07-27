@@ -159,6 +159,11 @@ flowchart TD
 6. 모든 시각화와 UI가 하나의 `PlaybackClock`을 구독하여 영상·궤적·센서·이벤트를 함께 이동한다.
 7. 향후 `LiveDataSource`는 같은 공통 모델을 공급하므로 기존 지도와 UI를 그대로 재사용한다.
 
+Unity의 재생 원점은 씬에 고정 좌표로 저장하지 않는다. `SessionDataSource`가 manifest의
+`coordinates.origin_wgs84`를 읽고, `PlaybackSpatialMapper`가 세션 준비 후 A/B/C GPS 기준점의
+표시 보정을 적용해 `GPS_LOG_ORIGIN`을 계산한다. 드론과 궤적은 이 계산이 성공한 뒤에만 배치된다.
+새 오프라인 세션이나 향후 실시간 입력도 `IDataSource.TryGetOriginWgs84`로 동일한 원점 계약을 제공한다.
+
 ## 3. 처리 단계
 
 ### 3.1 수집 및 가져오기
