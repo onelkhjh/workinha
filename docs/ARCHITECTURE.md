@@ -58,6 +58,107 @@
 핵심은 `Normalized Session`이다. 파일 입력과 실시간 입력은 서로 다른 어댑터이지만,
 그 이후의 자세 표시, 지도, 궤적, 이벤트, AI 결과는 같은 도메인 모델을 사용한다.
 
+### 2.1 시스템 구성도
+
+아래 구성도에서 실선은 현재 구현된 경로, 점선은 동일한 데이터 계약으로 확장할 경로를 뜻한다.
+Unity는 수집 장치나 원본 파일 형식을 알지 않으며, 정규화된 세션 또는 공통 실시간 스트림만 소비한다.
+
+```mermaid
+flowchart LR
+    subgraph sources["입력 소스"]
+        SL["Sensor Logger<br/>ZIP / CSV / MP4"]
+        UAV["실기체 UAV<br/>telemetry / video"]
+    end
+
+    subgraph adapters["입력 어댑터"]
+        OFF["Offline Adapter<br/>sensor_logger.py"]
+        LIVE["Live Adapter<br/>향후 구현"]
+    end
+
+    subgraph pipeline["Python gcs_pipeline"]
+        ING["Ingest<br/>검증 · provenance"]
+        PRE["Preprocess<br/>UTC ns · SI · WGS84/ENU"]
+        MODEL["Normalized Session<br/>공통 도메인 모델"]
+        AI["AI Analysis<br/>detect · track · event · brief"]
+        EXP["Session Export<br/>manifest · telemetry · media"]
+    end
+
+    subgraph unity["Unity GCS"]
+        DS["IDataSource<br/>SessionDataSource / LiveDataSource"]
+        REPO["SessionRepository"]
+        CLOCK["PlaybackClock"]
+        VIEW["3D Map · UAV · Trajectory"]
+        UI["HUD · Graph · Mini-map · Event UI"]
+        VIDEO["Video · Detection Overlay"]
+    end
+
+    SL --> OFF --> ING --> PRE --> MODEL
+    UAV -.-> LIVE -.-> MODEL
+    MODEL --> EXP
+    MODEL --> AI --> EXP
+    EXP -->|"session package"| DS
+    LIVE -.->|"normalized stream"| DS
+    DS --> REPO --> CLOCK
+    CLOCK --> VIEW
+    CLOCK --> UI
+    CLOCK --> VIDEO
+```
+
+### 2.2 모듈 및 책임 구조
+
+```mermaid
+flowchart TD
+    subgraph py["python/src/gcs_pipeline"]
+        I["ingest<br/>외부 입력 검증과 원본 식별"]
+        P["preprocess<br/>시간 · 센서 · 좌표 · 동기화"]
+        C["contracts<br/>공통 도메인 모델과 검증"]
+        A["ai<br/>프레임 · 탐지 · 추적 · 브리핑"]
+        E["export<br/>Unity 세션 패키지 생성"]
+    end
+
+    subgraph contract["버전 지정 데이터 계약"]
+        S["schemas/session-manifest-v1.schema.json"]
+        M["manifest + telemetry + quality flags"]
+    end
+
+    subgraph cs["unity/Assets/Scripts"]
+        D["Data<br/>로딩 · 파싱 · 조회"]
+        PC["Playback<br/>공통 재생 clock"]
+        V["Visualization<br/>좌표 변환 · 3D 표현"]
+        U["UI<br/>사용자 입력 · 상태 표시"]
+        AR["AR<br/>콘텐츠 배치"]
+    end
+
+    I --> P --> C --> E
+    C --> A --> E
+    C --> S
+    E --> M
+    S --> D
+    M --> D --> PC
+    PC --> V
+    PC --> U
+    V --> AR
+```
+
+책임 경계는 다음과 같다.
+
+- `ingest`는 ZIP 안전성, 파일/열 alias, 원본 해시와 metadata를 담당한다.
+- `preprocess`는 `timestamp_ns`, SI 단위, WGS84와 ENU, 리샘플링 및 quality flag를 담당한다.
+- `contracts`와 `schemas`는 Python producer와 Unity consumer가 공유하는 버전 계약이다.
+- `ai`는 선택적 소비자다. 실패하거나 결과가 늦어도 telemetry export와 Unity 기본 재생은 계속된다.
+- Unity `Data` 계층은 계약을 읽고, `PlaybackClock`은 모든 화면의 단일 시간 기준을 제공한다.
+- ENU에서 Unity로의 `x=East`, `y=Up`, `z=North` 변환은 `Visualization` 경계에서 한 번만 수행한다.
+
+### 2.3 전체 데이터 흐름 요약
+
+1. 오프라인 어댑터가 Sensor Logger 입력을 검증하고 원본 provenance를 보존한다.
+2. 전처리 계층이 서로 다른 센서 clock과 좌표축을 공통 UTC/ENU/SI 모델로 정규화한다.
+3. AI 계층은 정규화된 시간과 영상 PTS를 기준으로 탐지·추적·이벤트를 생성한다.
+4. exporter가 schema version과 파일 해시를 포함한 재생 가능한 세션 패키지를 만든다.
+5. Unity `SessionDataSource`가 패키지를 읽고 `SessionRepository`에 제공한다.
+6. 모든 시각화와 UI가 하나의 `PlaybackClock`을 구독하여 영상·궤적·센서·이벤트를 함께 이동한다.
+7. 향후 `LiveDataSource`는 같은 공통 모델을 공급하므로 기존 지도와 UI를 그대로 재사용한다.
+
 ## 3. 처리 단계
 
 ### 3.1 수집 및 가져오기

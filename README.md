@@ -20,25 +20,54 @@ Control Station에서 동기 재생·3D 시각화·분석하기 위한 프로젝
 
 ## 시스템 흐름
 
-```text
-Sensor Logger / UAV data
-          │
-          ▼
-Python ingest & preprocessing
-  validation · timestamp · ENU · quality
-          │
-          ▼
-Normalized session package
-  session-manifest.json · telemetry.csv
-          │
-          ▼
-Unity AR GCS
-  PlaybackClock · 3D map · trajectory · UAV · HUD
-          │
-          ▼
-Planned AI integration
-  video PTS sync · YOLO · tracking · events · briefing
+실선은 현재 오프라인 구현, 점선은 같은 공통 데이터 모델을 사용하는 확장 경로입니다.
+
+```mermaid
+flowchart LR
+    subgraph input["입력 소스와 어댑터"]
+        SL["Sensor Logger<br/>ZIP · CSV · MP4"] --> OFF["Offline Adapter"]
+        UAV["실기체 UAV<br/>telemetry · video"] -.-> LIVE["Live Adapter"]
+    end
+
+    subgraph python["Python gcs_pipeline"]
+        OFF --> ING["Ingest<br/>검증 · provenance"]
+        ING --> PRE["Preprocess<br/>UTC ns · SI · WGS84/ENU"]
+        PRE --> MODEL["Normalized Session<br/>공통 데이터 모델"]
+        LIVE -.-> MODEL
+        MODEL --> EXP["Session Export"]
+        MODEL -.-> AI["AI Analysis<br/>detect · track · event"]
+        AI -.-> EXP
+    end
+
+    subgraph unity["Unity AR GCS"]
+        EXP --> DS["IDataSource<br/>SessionDataSource / LiveDataSource"]
+        DS --> REPO["SessionRepository"]
+        REPO --> CLOCK["PlaybackClock"]
+        CLOCK --> WORLD["3D map · UAV · trajectory"]
+        CLOCK --> UI["HUD · graph · mini-map"]
+        CLOCK -.-> VIDEO["video · detection overlay"]
+    end
 ```
+
+핵심 경계는 `Normalized Session`입니다. 오프라인 파일과 향후 실시간 UAV 입력은 서로 다른
+어댑터를 사용하지만, 전처리 이후에는 같은 시간·좌표·단위·품질 계약을 사용합니다. Unity는
+원본 수집 형식을 해석하지 않고 정규화된 데이터의 재생과 사용자 상호작용만 담당합니다.
+
+### 위치 추정과 지도 정합
+
+```mermaid
+flowchart LR
+    GPS["스마트폰 GPS<br/>절대 위치 · 정확도"] --> FUSION["센서 융합<br/>canonical ENU trajectory"]
+    IMU["가속도 · 각속도 · 자세<br/>단기 이동"] --> FUSION
+    FUSION --> RAW["WGS84 + ENU<br/>원본 물리 좌표 보존"]
+    RAW --> MAP["A/B/C control points<br/>2D map display calibration"]
+    MAP --> UNITY["Unity 표시 좌표<br/>x=East · y=Up · z=North"]
+```
+
+현재 구현은 GPS 필터링과 20 Hz 보간까지 제공하며 GPS·IMU 센서 융합은 후속 단계입니다.
+융합 시 GPS는 절대 위치와 장기 오차 보정, IMU는 GPS 사이의 짧은 이동 추정에 사용합니다.
+A/B/C 기준점 보정은 지도 표시 단계에만 적용하고 canonical WGS84/ENU 값은 변경하지 않습니다.
+GPS 누락 또는 낮은 신뢰도는 임의의 0이 아니라 `position_valid`와 quality flag로 표현합니다.
 
 ## 현재 구현 상태
 
