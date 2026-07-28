@@ -1,4 +1,5 @@
-# AR-Based Intelligent GCS
+# AR-Based Intelligent GCS 
+(with. 인하미래기술팀: 한주헌, 이수항, 박은호, 한태희) 
 
 스마트폰과 향후 UAV에서 수집한 영상·GPS·IMU 데이터를 정규화하고, Unity 기반 AR Ground
 Control Station에서 동기 재생·3D 시각화·분석하기 위한 프로젝트입니다.
