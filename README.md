@@ -7,7 +7,7 @@
 
 ## 주요 기능
 
-- Sensor Logger ZIP 및 추출 디렉터리의 안전한 검증
+- Sensor Logger 로그 가져오기 및 세션 변환
 - GPS, 가속도, 각속도, 자세 데이터 정규화
 - UTC Unix epoch 나노초 기반 타임라인
 - WGS84 보존 및 로컬 ENU 좌표 생성
@@ -57,7 +57,7 @@ Python 전처리와 Unity export는 네트워크 또는 외부 AI API 없이 실
 $env:PYTHONPATH = "python/src"
 ```
 
-Sensor Logger 입력을 검증하고 import manifest를 생성합니다.
+Sensor Logger 입력을 읽고 import manifest를 생성합니다.
 
 ```powershell
 python -m gcs_pipeline import `
@@ -124,7 +124,7 @@ $env:PYTHONPATH = "python/src"
 python -m pytest python/tests -q
 ```
 
-테스트는 timestamp 정규화, 좌표 변환, 위치 필터와 Sensor Logger 입력 검증 등을 다룹니다.
+테스트는 timestamp 정규화, 좌표 변환, 위치 필터와 세션 변환 등을 다룹니다.
 
 ## 데이터 계약
 
@@ -151,12 +151,9 @@ python -m pytest python/tests -q
 
 자세한 설계는 [아키텍처 문서](docs/ARCHITECTURE.md), 단계별 개발 방향은 [프로젝트 계획](docs/PROJECT_PLAN.md)을 참고하세요.
 
-## 보안 및 개인정보
+## 데이터 사용 참고
 
-- 실제 GPS, 영상, 기기 식별자, API 키와 모델 가중치를 커밋하지 않습니다.
-- 원본 데이터는 변경하지 않고 파생 결과는 재생성 가능하게 유지합니다.
-- 외부 ZIP은 경로 순회, 비정상적인 압축 크기와 지원하지 않는 형식을 검사합니다.
-- AI 분석 실패가 기본 텔레메트리와 GCS 재생을 중단하지 않도록 분리합니다.
+실제 GPS·영상·기기 식별자와 모델 가중치는 저장소에 포함하지 않습니다. AI 분석은 선택 기능이며 분석 결과가 없어도 기본 GCS 재생은 동작합니다.
 
 ## 라이선스
 

@@ -12,7 +12,7 @@
 
 ### 초기 범위
 
-- Sensor Logger ZIP 가져오기 및 안전한 압축 해제
+- Sensor Logger 로그 가져오기
 - GPS, 가속도계, 자이로, 지자기, 자세, 영상, metadata 자동 탐색
 - 시간·단위·좌표계 정규화 및 센서 리샘플링
 - 영상과 센서의 동기화
@@ -76,7 +76,7 @@ flowchart LR
     end
 
     subgraph pipeline["Python gcs_pipeline"]
-        ING["Ingest<br/>검증 · provenance"]
+        ING["Ingest<br/>파일 탐색 · 세션 구성"]
         PRE["Preprocess<br/>UTC ns · SI · WGS84/ENU"]
         MODEL["Normalized Session<br/>공통 도메인 모델"]
         AI["AI Analysis<br/>detect · track · event · brief"]
@@ -109,9 +109,9 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph py["python/src/gcs_pipeline"]
-        I["ingest<br/>외부 입력 검증과 원본 식별"]
+        I["ingest<br/>입력 탐색과 세션 구성"]
         P["preprocess<br/>시간 · 센서 · 좌표 · 동기화"]
-        C["contracts<br/>공통 도메인 모델과 검증"]
+        C["contracts<br/>공통 도메인 모델"]
         A["ai<br/>프레임 · 탐지 · 추적 · 브리핑"]
         E["export<br/>Unity 세션 패키지 생성"]
     end
@@ -142,7 +142,7 @@ flowchart TD
 
 책임 경계는 다음과 같다.
 
-- `ingest`는 ZIP 안전성, 파일/열 alias, 원본 해시와 metadata를 담당한다.
+- `ingest`는 입력 파일 탐색, 열 alias와 metadata 해석을 담당한다.
 - `preprocess`는 `timestamp_ns`, SI 단위, WGS84와 ENU, 리샘플링 및 quality flag를 담당한다.
 - `contracts`와 `schemas`는 Python producer와 Unity consumer가 공유하는 버전 계약이다.
 - `ai`는 선택적 소비자다. 실패하거나 결과가 늦어도 telemetry export와 Unity 기본 재생은 계속된다.
@@ -151,10 +151,10 @@ flowchart TD
 
 ### 2.3 전체 데이터 흐름 요약
 
-1. 오프라인 어댑터가 Sensor Logger 입력을 검증하고 원본 provenance를 보존한다.
+1. 오프라인 어댑터가 Sensor Logger 입력을 공통 세션 형식으로 가져온다.
 2. 전처리 계층이 서로 다른 센서 clock과 좌표축을 공통 UTC/ENU/SI 모델로 정규화한다.
 3. AI 계층은 정규화된 시간과 영상 PTS를 기준으로 탐지·추적·이벤트를 생성한다.
-4. exporter가 schema version과 파일 해시를 포함한 재생 가능한 세션 패키지를 만든다.
+4. exporter가 Unity에서 바로 읽을 수 있는 재생 세션 패키지를 만든다.
 5. Unity `SessionDataSource`가 패키지를 읽고 `SessionRepository`에 제공한다.
 6. 모든 시각화와 UI가 하나의 `PlaybackClock`을 구독하여 영상·궤적·센서·이벤트를 함께 이동한다.
 7. 향후 `LiveDataSource`는 같은 공통 모델을 공급하므로 기존 지도와 UI를 그대로 재사용한다.
@@ -169,16 +169,8 @@ Unity의 재생 원점은 씬에 고정 좌표로 저장하지 않는다. `Sessi
 ### 3.1 수집 및 가져오기
 
 스마트폰에서는 센서 로그와 영상을 한 세션으로 기록하고 ZIP으로 내보낸다. PC importer는
-압축을 임시 세션 디렉터리에 안전하게 해제한 뒤 파일명과 헤더를 모두 이용해 파일 종류를
-판별한다. `GPS.csv`처럼 특정 이름만 신뢰하지 않고 알려진 alias와 필수 열을 검사한다.
-
-가져오기 결과에는 다음 provenance가 남아야 한다.
-
-- 원본 ZIP SHA-256
-- 수집 앱과 버전, 기기/OS 정보(제공되는 경우)
-- 발견한 파일과 각 파일의 SHA-256
-- 원본 timestamp 종류, timezone, 단위, 좌표축 설명
-- importer 버전과 경고 목록
+파일명과 헤더 alias를 이용해 GPS·IMU·자세·영상 파일을 찾고 하나의 세션으로 묶는다.
+세부 입력 검사는 importer 내부 책임으로 두며 아키텍처의 주 흐름은 정규화와 Unity 표현에 둔다.
 
 ### 3.2 전처리
 
@@ -186,13 +178,11 @@ Unity의 재생 원점은 씬에 고정 좌표로 저장하지 않는다. `Sessi
 
 1. 스키마 탐지 및 원본 열을 canonical field로 매핑
 2. timestamp를 UTC `timestamp_ns`로 변환하고 안정적으로 정렬
-3. 중복·결측·비정상값을 quality flag와 함께 처리
-4. 단위를 SI로 변환
-5. 센서별 적절한 방법으로 공통 timeline에 리샘플링
-6. GPS WGS84를 세션 원점 기준 ENU로 변환
-7. 기기 자세를 명시적인 frame 변환을 거쳐 canonical quaternion으로 변환
-8. 영상 PTS와 센서 UTC timeline을 동기화
-9. 품질 보고서와 Unity용 세션 패키지 생성
+3. 단위를 SI로 변환하고 공통 timeline에 리샘플링
+4. GPS WGS84를 세션 원점 기준 ENU로 변환
+5. 기기 자세를 canonical quaternion으로 변환
+6. 영상 PTS와 센서 timeline을 동기화
+7. Unity용 세션 패키지 생성
 
 가속도·자이로처럼 고주파인 연속 신호는 저역 통과/anti-aliasing 후 보간할 수 있지만,
 GPS는 긴 구간을 무조건 보간하지 않는다. 보간 가능한 최대 gap을 설정하고 초과 구간은
@@ -269,13 +259,8 @@ LLM은 원시 영상에 대한 유일한 판정자가 아니라 구조화된 탐
 브리핑에는 근거 event ID, 생성 모델, prompt/template 버전, 생성 시각을 포함한다. LLM 호출이
 실패하거나 비활성화되어도 나머지 세션은 정상적으로 열려야 한다.
 
-영상만으로 탐지된 객체의 정확한 지리 위치는 알 수 없다. 초기 버전의 `detection marker`는
-다음 두 종류를 구분해야 한다.
-
-- `platform_position`: 탐지 시점의 카메라/UAV 위치로 표시한 근사 마커
-- `estimated_target_position`: 카메라 calibration, 자세, 지면/깊이 모델을 사용해 별도로 계산한 추정 위치
-
-둘을 UI에서 같은 의미로 표시하지 않으며, 위치 추정 방식과 불확실도를 함께 보존한다.
+현재 Unity 화면은 영상 위 bbox만 표시한다. 향후 대상의 지도 위치가 필요하면 카메라 보정값,
+기체 자세와 지형 정보를 사용하는 별도 위치 추정 모듈을 추가한다.
 
 ## 4. 시간 모델과 동기화
 
@@ -374,7 +359,6 @@ session_<id>/
 ├─ detections.jsonl
 ├─ events.jsonl
 ├─ briefing.json              # 선택 사항
-└─ quality_report.json
 ```
 
 대용량 세션에서 CSV/JSONL 성능이 문제가 되면 내부 저장을 Parquet 등으로 바꿀 수 있지만,
@@ -404,10 +388,8 @@ chunk/binary 포맷을 추가한다. `manifest.json`이 파일 포맷과 버전�
 }
 ```
 
-위 값의 0은 문서 예시일 뿐 실제 exporter에서는 유효한 epoch 값을 넣는다. 정식 계약은
-`schemas/session-manifest-v1.schema.json`이며, Python exporter는 외부 패키지 없이 핵심 불변 조건을
-검사한 뒤 manifest를 기록한다. `files`에는 세션 패키지 기준 상대 경로, 역할, 형식, SHA-256을
-기록하며 상위 디렉터리를 참조하는 경로는 허용하지 않는다.
+위 값의 0은 문서 예시이며 실제 exporter에서는 세션의 epoch 값을 넣는다. 정식 계약은
+`schemas/session-manifest-v1.schema.json`이고, `files`에는 Unity가 읽을 세션 파일 목록을 기록한다.
 
 ## 8. Unity GCS 구성
 
@@ -428,9 +410,7 @@ VideoPanel  WorldView     Timeline/Event Store
 ### 런타임 컴포넌트
 
 - `IDataSource`: 오프라인 세션과 실시간 연결의 공통 인터페이스
-- `SessionRepository`: manifest와 chunk를 로드하고 시간 범위 query 제공. 오프라인 importer는
-  telemetry를 읽기 전에 manifest major version, UTC 시간 범위, ENU→Unity 축 계약, 상대 경로와
-  SHA-256을 검증한다.
+- `SessionRepository`: manifest와 telemetry를 로드하고 시간 범위 query 제공
 - `PlaybackClock`: play/pause/seek/speed 및 현재 `session_time_ns` 관리
 - `VideoController`: clock에 맞는 video time 설정 및 drift 보정
 - `PlatformPresenter`: 보간된 위치·자세로 가상 UAV 표시
@@ -469,34 +449,30 @@ Unity의 2D 미니맵은 정규화된 telemetry를 다시 파싱하거나 좌표
 있게 한다. 제어 명령 채널은 관측/시각화 채널과 별도 보안 경계로 두며 초기 프로젝트 범위에는
 포함하지 않는다.
 
-## 10. 장애 및 품질 처리
+## 10. 런타임 상태 처리
 
-- 일부 센서 누락: 가능한 패널만 활성화하고 manifest warning 표시
-- GPS 품질 저하: 위치를 순간 이동시키지 말고 invalid 구간과 accuracy를 시각화
-- 영상 지연/누락: 마지막 bbox를 무기한 유지하지 않고 유효 기간 적용
-- AI 지연/실패: 분석 상태를 표시하되 원본 재생은 계속
-- 손상된 세션: schema와 checksum 검사 후 사용자에게 구체적인 파일 오류 제공
-- 실시간 연결 끊김: reconnect 상태와 마지막 수신 시각 표시, 기존 궤적 보존
+- 일부 센서 누락: 사용 가능한 패널만 표시
+- 영상 또는 AI 결과 누락: 기본 텔레메트리 재생은 계속
+- 실시간 연결 끊김: 연결 상태와 마지막 수신 시각 표시
 
 ## 11. 단계별 구현 제안
 
-### Phase 1 — 데이터 계약과 최소 재생
+### Phase 1 — 세션 재생 기반
 
-- 작은 익명화/합성 Sensor Logger fixture 확보
-- manifest schema와 Python canonical model 정의
-- ZIP 탐색, timestamp 정규화, GPS→ENU 변환
+- Python canonical model과 Unity session loader 구성
+- timestamp 정규화와 GPS→ENU 변환
 - Unity에서 영상, UAV 위치, 궤적을 동일 clock으로 재생
 
-### Phase 2 — 센서·자세·품질
+### Phase 2 — GCS 시각화
 
-- 센서 리샘플링과 quality flag
-- 기기 frame 검증 및 quaternion 변환
-- 센서 그래프, 자세 표시, quality report UI
+- 센서 리샘플링과 quaternion 변환
+- 센서 그래프, 자세 HUD, 2D 미니맵
+- 지도 정합과 재생 카메라
 
 ### Phase 3 — AI 분석
 
 - 프레임 PTS 보존 추출, YOLO 탐지, tracker
-- bbox overlay, 이벤트 로그, 근사/추정 위치 마커 구분
+- bbox overlay와 이벤트 로그
 - 선택적 LLM 브리핑과 evidence 연결
 
 ### Phase 4 — 실시간 준비
@@ -509,7 +485,7 @@ Unity의 2D 미니맵은 정규화된 telemetry를 다시 파싱하거나 좌표
 
 - 선택한 autopilot/영상 프로토콜 adapter
 - frame graph에 autopilot, airframe, gimbal, camera calibration 추가
-- 현장 테스트 전 안전·보안·개인정보 요구사항 별도 검토
+- 현장 환경에 맞춘 연결 및 운용 설정
 
 ## 12. 우선 확정해야 할 설계 결정
 
