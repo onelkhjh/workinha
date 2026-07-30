@@ -9,6 +9,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -83,6 +85,7 @@ namespace IwGcs.Editor
             {
                 if (SceneManager.GetActiveScene().path != "Assets/Scenes/ARMapDemo.unity")
                     EditorSceneManager.OpenScene("Assets/Scenes/ARMapDemo.unity");
+                EnsureTrackedPoseDriverAndSave();
                 return;
             }
             BuildArDemoScene();
@@ -114,11 +117,24 @@ namespace IwGcs.Editor
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.01f;
             camera.farClipPlane = 1000f;
+            var trackedPoseDriver = ConfigureTrackedPoseDriver(cameraObject);
+            trackedPoseDriver.enabled = false;
 
             var xrOrigin = originObject.GetComponent<XROrigin>();
             xrOrigin.Camera = camera;
             xrOrigin.CameraFloorOffsetObject = cameraOffset;
-            originObject.GetComponent<ARPlaneManager>().enabled = true;
+            var arSession = sessionObject.GetComponent<ARSession>();
+            var inputManager = sessionObject.GetComponent<ARInputManager>();
+            var raycastManager = originObject.GetComponent<ARRaycastManager>();
+            var planeManager = originObject.GetComponent<ARPlaneManager>();
+            var cameraManager = cameraObject.GetComponent<ARCameraManager>();
+            var cameraBackground = cameraObject.GetComponent<ARCameraBackground>();
+            arSession.enabled = false;
+            inputManager.enabled = false;
+            raycastManager.enabled = false;
+            planeManager.enabled = false;
+            cameraManager.enabled = false;
+            cameraBackground.enabled = false;
 
             var content = new GameObject("AR Map Content");
             var mapRoot = new GameObject("Map Root");
@@ -177,7 +193,13 @@ namespace IwGcs.Editor
             SetObject(mapAlignmentPresenter, "spatialMapper", spatialMapper);
 
             var placement = originObject.AddComponent<ARPlacementController>();
-            SetObject(placement, "raycastManager", originObject.GetComponent<ARRaycastManager>());
+            SetObject(placement, "raycastManager", raycastManager);
+            SetObject(placement, "planeManager", planeManager);
+            SetObject(placement, "arSession", arSession);
+            SetObject(placement, "inputManager", inputManager);
+            SetObject(placement, "cameraManager", cameraManager);
+            SetObject(placement, "cameraBackground", cameraBackground);
+            SetObject(placement, "trackedPoseDriver", trackedPoseDriver);
             SetObject(placement, "content", content.transform);
             SetObject(placement, "arCamera", camera);
             var followCamera = cameraObject.AddComponent<ThirdPersonFollowCamera>();
@@ -189,6 +211,47 @@ namespace IwGcs.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/ARMapDemo.unity", true) };
             AssetDatabase.SaveAssets();
             Debug.Log("IW GCS AR demo scene created: Assets/Scenes/ARMapDemo.unity");
+        }
+
+        private static void EnsureTrackedPoseDriverAndSave()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != "Assets/Scenes/ARMapDemo.unity" || EditorApplication.isPlaying)
+                return;
+
+            var mainCamera = Camera.main;
+            var placement = Object.FindAnyObjectByType<ARPlacementController>();
+            if (mainCamera == null || placement == null)
+                return;
+
+            var driver = ConfigureTrackedPoseDriver(mainCamera.gameObject);
+            driver.enabled = false;
+            SetObject(placement, "trackedPoseDriver", driver);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static TrackedPoseDriver ConfigureTrackedPoseDriver(GameObject cameraObject)
+        {
+            var driver = cameraObject.GetComponent<TrackedPoseDriver>() ??
+                         cameraObject.AddComponent<TrackedPoseDriver>();
+            driver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+            driver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+            if (driver.positionInput.action == null)
+            {
+                driver.positionInput = new InputActionProperty(new InputAction(
+                    "XR Center Eye Position",
+                    InputActionType.Value,
+                    "<XRHMD>/centerEyePosition"));
+            }
+            if (driver.rotationInput.action == null)
+            {
+                driver.rotationInput = new InputActionProperty(new InputAction(
+                    "XR Center Eye Rotation",
+                    InputActionType.Value,
+                    "<XRHMD>/centerEyeRotation"));
+            }
+            return driver;
         }
 
         private static void CreateScalePoint(Transform parent, string name, Vector3 localPosition)

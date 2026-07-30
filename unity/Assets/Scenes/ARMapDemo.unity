@@ -207,6 +207,7 @@ GameObject:
   - component: {fileID: 308837050}
   - component: {fileID: 308837049}
   - component: {fileID: 308837048}
+  - component: {fileID: 308837053}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -294,7 +295,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 308837046}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 816b289ef451e094f9ae174fb4cf8db0, type: 3}
   m_Name: 
@@ -308,7 +309,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 308837046}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4966719baa26e4b0e8231a24d9bd491a, type: 3}
   m_Name: 
@@ -343,6 +344,75 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1240790695}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &308837053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 308837046}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2fadf230d1919748a9aa21d40f74619, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.XR.TrackedPoseDriver
+  m_TrackingType: 0
+  m_UpdateType: 0
+  m_IgnoreTrackingState: 0
+  m_PositionInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 84cf63e1-8b7b-4e7c-ba66-38a38bf5053a
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  m_RotationInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: f9346a68-2917-4ce9-aa95-622a11540914
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  m_TrackingStateInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: c6e729cb-f970-43c9-b612-6fb31c69c28e
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  m_PositionAction:
+    m_Name: 
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: 84cf63e1-8b7b-4e7c-ba66-38a38bf5053a
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+  m_RotationAction:
+    m_Name: 
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: f9346a68-2917-4ce9-aa95-622a11540914
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
 --- !u!1 &786193315
 GameObject:
   m_ObjectHideFlags: 0
@@ -391,6 +461,7 @@ MonoBehaviour:
   handleSize: 0.005
   latitudeDeg: 37.44905277777778
   longitudeDeg: 126.65490277777778
+  coordinatesConfigured: 0
 --- !u!1 &929558935
 GameObject:
   m_ObjectHideFlags: 0
@@ -439,6 +510,7 @@ MonoBehaviour:
   handleSize: 0.005
   latitudeDeg: 37.45137777777778
   longitudeDeg: 126.650525
+  coordinatesConfigured: 0
 --- !u!1 &953009883
 GameObject:
   m_ObjectHideFlags: 0
@@ -662,6 +734,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IwGcs.AR.ARPlacementController
   raycastManager: {fileID: 1264104828}
+  planeManager: {fileID: 1264104827}
+  arSession: {fileID: 1810970048}
+  inputManager: {fileID: 1810970047}
+  cameraManager: {fileID: 308837050}
+  cameraBackground: {fileID: 308837049}
+  trackedPoseDriver: {fileID: 308837053}
   content: {fileID: 1916507437}
   arCamera: {fileID: 308837047}
   editorDistance: 2
@@ -674,7 +752,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1264104824}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e1760703bbd54c04488a8d10600262ab, type: 3}
   m_Name: 
@@ -691,7 +769,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1264104824}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa17d122634046b4a8e23048891fafc5, type: 3}
   m_Name: 
@@ -829,6 +907,7 @@ MonoBehaviour:
   handleSize: 0.005
   latitudeDeg: 37.44802222222222
   longitudeDeg: 126.65212222222222
+  coordinatesConfigured: 0
 --- !u!1 &1810970046
 GameObject:
   m_ObjectHideFlags: 0
@@ -854,7 +933,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1810970046}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa850fbd5b8aded44846f96e35f1a9f5, type: 3}
   m_Name: 
@@ -866,7 +945,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1810970046}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3859a92a05d4f5d418cb6ca605290e74, type: 3}
   m_Name: 
@@ -1028,7 +1107,7 @@ MonoBehaviour:
   followZoom: 0.8
   panelSize: {x: 390, y: 390}
   bottomLeftMargin: {x: 8, y: 8}
-  droneMarkerSize: 200
+  droneMarkerSize: 50
   droneMarkerColor: {r: 1, g: 0.32, b: 0.04, a: 1}
   droneMarkerOutlineColor: {r: 0.02, g: 0.02, b: 0.025, a: 0.95}
 --- !u!114 &1916507432
@@ -1115,6 +1194,7 @@ MonoBehaviour:
   sessionOriginTransform: {fileID: 3451000002}
   sessionOriginTransformName: GPS_LOG_ORIGIN
   sessionOriginOffset: {x: 0, y: 0, z: 0}
+  repository: {fileID: 0}
 --- !u!114 &1916507436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1374,6 +1454,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: e3b49a54b0e97394eb7896d7935a14db, type: 3}
       propertyPath: m_Name
       value: FBX Map
+      objectReference: {fileID: 0}
+    - target: {fileID: 4186955833433714203, guid: e3b49a54b0e97394eb7896d7935a14db, type: 3}
+      propertyPath: m_Name
+      value: building_28_202606_2/1/3_CHUNK_MESH_mesh_geometry
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

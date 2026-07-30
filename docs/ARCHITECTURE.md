@@ -524,3 +524,10 @@ Unity의 2D 미니맵은 정규화된 telemetry를 다시 파싱하거나 좌표
 7. 실제 객체 지리 위치 추정이 필요한지, 탐지 당시 플랫폼 위치만 필요한지
 
 이 결정들은 `docs/adr/`에 한 항목씩 기록하면 구현 중 좌표계와 포맷이 흔들리는 것을 줄일 수 있다.
+
+## 13. 오프라인 화재·연기 영상 분석 어댑터
+
+`tools/analyze_fire_video.py`는 별도 설치된 YOLO backend를 오프라인 입력 어댑터로 호출한다.
+결과는 버전, 모델 해시, threshold, 실행 장치, `session_time_ns`, UTC `timestamp_ns`와
+좌상단 원점의 정규화 bbox를 기록한다. Unity는 이를 선택적 파생 데이터로 읽으므로 분석 파일이
+없거나 잘못되어도 telemetry와 지도 재생은 계속한다. 영상과 bbox는 공통 `PlaybackClock`을 구독한다.

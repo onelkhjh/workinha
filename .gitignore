@@ -3,6 +3,7 @@ artifacts/
 data/raw/
 data/processed/
 unity/Assets/StreamingAssets/Session/
+unity/Assets/StreamingAssets/HazardSession/
 unity/Library/
 unity/Logs/
 unity/Temp/

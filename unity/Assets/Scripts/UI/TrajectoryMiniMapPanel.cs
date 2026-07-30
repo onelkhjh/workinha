@@ -11,7 +11,7 @@ namespace IwGcs.UI
         [SerializeField] private Vector2 panelSize = new(390f, 390f);
         [SerializeField] private Vector2 bottomLeftMargin = new(8f, 8f);
         [Header("UAV marker")]
-        [SerializeField, Min(12f)] private float droneMarkerSize = 200f;
+        [SerializeField, Min(12f)] private float droneMarkerSize = 50f;
         [SerializeField] private Color droneMarkerColor = new(1f, 0.32f, 0.04f, 1f);
         [SerializeField] private Color droneMarkerOutlineColor = new(0.02f, 0.02f, 0.025f, 0.95f);
 
